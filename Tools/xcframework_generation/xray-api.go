@@ -273,3 +273,81 @@ func LibXrayHealthSetMemoryLow(low C.int) C.int {
 	observer.SetMemoryLow(low != 0)
 	return 1
 }
+
+// LibXrayHealthTakeReport returns the report when one is due and starts a new
+// window; NULL when none is due. final asks for the last report of the run
+// before the host stops the core.
+//
+//export LibXrayHealthTakeReport
+func LibXrayHealthTakeReport(final C.int) *C.char {
+	observer := health.Current()
+	if observer == nil {
+		return nil
+	}
+	return healthCString(observer.TakeReport(final != 0))
+}
+
+// LibXrayHealthReport returns the report a stop would bring now without
+// closing its window; NULL when it would bring none.
+//
+//export LibXrayHealthReport
+func LibXrayHealthReport() *C.char {
+	observer := health.Current()
+	if observer == nil {
+		return nil
+	}
+	return healthCString(observer.Report())
+}
+
+// LibXrayHealthRequestProbe asks to probe outbounds of a leastCost balancer
+// now. outboundsJSON is a JSON array of tags; empty leaves the choice to the
+// core. The answer is the ticket {"id", "run", "outbounds"} or {"error"}.
+//
+//export LibXrayHealthRequestProbe
+func LibXrayHealthRequestProbe(balancer, outboundsJSON *C.char) *C.char {
+	observer := health.Current()
+	if observer == nil {
+		return nil
+	}
+	return C.CString(string(healthProbeTicket(observer, C.GoString(balancer), C.GoString(outboundsJSON))))
+}
+
+// LibXrayHealthProbeResult returns the request with the id as Status shows
+// it, "done" included; NULL when the core no longer keeps it.
+//
+//export LibXrayHealthProbeResult
+func LibXrayHealthProbeResult(id uint64) *C.char {
+	observer := health.Current()
+	if observer == nil {
+		return nil
+	}
+	result, _ := observer.ProbeResult(id)
+	return healthCString(result)
+}
+
+func healthCString(data []byte) *C.char {
+	if data == nil {
+		return nil
+	}
+	return C.CString(string(data))
+}
+
+func healthProbeTicket(observer *health.Observer, balancer, outboundsJSON string) []byte {
+	request := health.ProbeRequest{Balancer: balancer}
+	if outboundsJSON != "" {
+		if err := json.Unmarshal([]byte(outboundsJSON), &request.Outbounds); err != nil {
+			return healthError(err)
+		}
+	}
+	ticket, err := observer.RequestProbe(request)
+	if err != nil {
+		return healthError(err)
+	}
+	out, _ := json.Marshal(ticket)
+	return out
+}
+
+func healthError(err error) []byte {
+	out, _ := json.Marshal(map[string]string{"error": err.Error()})
+	return out
+}

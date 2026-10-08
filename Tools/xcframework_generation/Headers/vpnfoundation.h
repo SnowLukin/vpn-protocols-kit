@@ -35,5 +35,9 @@ extern int LibXrayHealthPin(const char *balancer, const char *outbound, const ch
 extern int LibXrayHealthRelease(const char *balancer, const char *run);
 extern int LibXrayHealthRequestRefresh(const char *provider);
 extern int LibXrayHealthSetMemoryLow(int low);
+extern char *LibXrayHealthTakeReport(int final);
+extern char *LibXrayHealthReport(void);
+extern char *LibXrayHealthRequestProbe(const char *balancer, const char *outboundsJSON);
+extern char *LibXrayHealthProbeResult(uint64_t id);
 
 #endif

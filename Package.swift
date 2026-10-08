@@ -37,6 +37,10 @@ let package = Package(
             name: "Tun2SocksKitTests",
             dependencies: ["Tun2SocksKit"]
         ),
+        .testTarget(
+            name: "XrayKitTests",
+            dependencies: ["XrayKit"]
+        ),
         // Remote usage
         // .binaryTarget(
         //    name: "VpnFoundation",

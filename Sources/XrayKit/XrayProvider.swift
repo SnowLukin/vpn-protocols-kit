@@ -129,6 +129,20 @@ public protocol XrayHealthControlling: Sendable {
     /// The process is close to the memory limit the system kills it at, so the
     /// core puts off work that can wait; false when memory is fine again.
     func setMemoryLow(_ low: Bool) -> Bool
+    /// The report of the window as JSON when the core says one is due, and a
+    /// new window; nil when none is due. `final` asks for the last report of
+    /// the run before the core stops.
+    func takeReport(final: Bool) -> String?
+    /// The report a stop would bring now, without closing its window; nil
+    /// when it would bring none. A host keeps it in case it is killed.
+    func report() -> String?
+    /// Probes outbounds of a `leastCost` balancer now; empty `outbounds`
+    /// leaves the choice to the core. JSON of the ticket
+    /// `{"id", "run", "outbounds"}` or `{"error"}`.
+    func requestProbe(balancer: String, outbounds: [String]) -> String?
+    /// The request with the ticket id as JSON, with `done`; nil when the core
+    /// no longer keeps it.
+    func probeResult(id: UInt64) -> String?
 }
 
 public struct XrayHealthController: XrayHealthControlling {
@@ -164,6 +178,25 @@ public struct XrayHealthController: XrayHealthControlling {
 
     public func setMemoryLow(_ low: Bool) -> Bool {
         LibXrayHealthSetMemoryLow(low ? 1 : 0) != 0
+    }
+
+    public func takeReport(final: Bool) -> String? {
+        takeGoString(LibXrayHealthTakeReport(final ? 1 : 0))
+    }
+
+    public func report() -> String? {
+        takeGoString(LibXrayHealthReport())
+    }
+
+    public func requestProbe(balancer: String, outbounds: [String]) -> String? {
+        let tags = outbounds.isEmpty
+            ? ""
+            : String(decoding: (try? JSONSerialization.data(withJSONObject: outbounds)) ?? Data(), as: UTF8.self)
+        return takeGoString(LibXrayHealthRequestProbe(balancer, tags))
+    }
+
+    public func probeResult(id: UInt64) -> String? {
+        takeGoString(LibXrayHealthProbeResult(id))
     }
 }
 
