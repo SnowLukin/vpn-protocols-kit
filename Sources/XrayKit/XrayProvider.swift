@@ -44,7 +44,7 @@ public actor XrayProvider: XrayProviding {
     }
 
     public nonisolated var version: String {
-        String(cString: LibXrayXrayVersion())
+        takeGoString(LibXrayXrayVersion()) ?? ""
     }
 
     public func start(config: Data, datDir: String) throws {
@@ -56,15 +56,11 @@ public actor XrayProvider: XrayProviding {
     }
 
     public func start(config: String, datDir: String) throws {
-        let result = LibXrayRunXrayFromJSON(datDir, config)
-        let resultString = result.map { String(cString: $0) }
-        try unwrapBase64Response(resultString)
+        try unwrapBase64Response(takeGoString(LibXrayRunXrayFromJSON(datDir, config)))
     }
 
     public func stop() throws {
-        let result = LibXrayStopXray()
-        let resultString = result.map { String(cString: $0) }
-        try unwrapBase64Response(resultString)
+        try unwrapBase64Response(takeGoString(LibXrayStopXray()))
     }
 
     public func configureLogHistory(
@@ -93,9 +89,7 @@ public actor XrayProvider: XrayProviding {
     }
 
     public nonisolated func logHistoryState() -> String? {
-        guard let response = LibXrayGetLogHistoryState() else { return nil }
-        defer { free(response) }
-        return String(cString: response)
+        takeGoString(LibXrayGetLogHistoryState())
     }
 
     private func unwrapBase64Response(_ str: String?) throws(XrayError) {
@@ -132,6 +126,9 @@ public protocol XrayHealthControlling: Sendable {
     func release(balancer: String, run: String) -> Bool
     /// Empty `provider` asks every provider.
     func requestRefresh(provider: String) -> Bool
+    /// The process is close to the memory limit the system kills it at, so the
+    /// core puts off work that can wait; false when memory is fine again.
+    func setMemoryLow(_ low: Bool) -> Bool
 }
 
 public struct XrayHealthController: XrayHealthControlling {
@@ -146,11 +143,11 @@ public struct XrayHealthController: XrayHealthControlling {
     }
 
     public func drainEvents() -> String? {
-        takeString(LibXrayHealthDrainEvents())
+        takeGoString(LibXrayHealthDrainEvents())
     }
 
     public func status() -> String? {
-        takeString(LibXrayHealthStatus())
+        takeGoString(LibXrayHealthStatus())
     }
 
     public func pin(balancer: String, outbound: String, run: String) -> Bool {
@@ -165,9 +162,15 @@ public struct XrayHealthController: XrayHealthControlling {
         LibXrayHealthRequestRefresh(provider) != 0
     }
 
-    private func takeString(_ response: UnsafeMutablePointer<CChar>?) -> String? {
-        guard let response else { return nil }
-        defer { free(response) }
-        return String(cString: response)
+    public func setMemoryLow(_ low: Bool) -> Bool {
+        LibXrayHealthSetMemoryLow(low ? 1 : 0) != 0
     }
+}
+
+/// The Go exports allocate their strings with C.CString and leave them to the
+/// caller to free.
+private func takeGoString(_ response: UnsafeMutablePointer<CChar>?) -> String? {
+    guard let response else { return nil }
+    defer { free(response) }
+    return String(cString: response)
 }

@@ -34,5 +34,6 @@ extern char *LibXrayHealthStatus(void);
 extern int LibXrayHealthPin(const char *balancer, const char *outbound, const char *run);
 extern int LibXrayHealthRelease(const char *balancer, const char *run);
 extern int LibXrayHealthRequestRefresh(const char *provider);
+extern int LibXrayHealthSetMemoryLow(int low);
 
 #endif

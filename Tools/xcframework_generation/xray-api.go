@@ -263,3 +263,13 @@ func LibXrayHealthRequestRefresh(provider *C.char) C.int {
 	}
 	return 1
 }
+
+//export LibXrayHealthSetMemoryLow
+func LibXrayHealthSetMemoryLow(low C.int) C.int {
+	observer := health.Current()
+	if observer == nil {
+		return 0
+	}
+	observer.SetMemoryLow(low != 0)
+	return 1
+}
