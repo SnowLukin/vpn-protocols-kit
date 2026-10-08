@@ -111,3 +111,63 @@ public actor XrayProvider: XrayProviding {
         }
     }
 }
+
+/// Host calls of the health observatory of the running core. Every call
+/// answers false or nil when no core with a `healthObservatory` section runs,
+/// so the caller does not have to know whether the config enabled it.
+public protocol XrayHealthControlling: Sendable {
+    /// The device moved to another network. `networkId` lets the core
+    /// remember working outbounds per network; empty when networks cannot
+    /// be told apart.
+    func networkChanged(networkId: String) -> Bool
+    /// No network; the core pauses its decisions until `networkChanged`.
+    func networkLost() -> Bool
+    /// `{"dropped": n, "events": [...]}`: events since the previous drain and
+    /// how many were lost to the full buffer.
+    func drainEvents() -> String?
+    func status() -> String?
+    /// `run` comes from `status()`; a request for an earlier run of the core
+    /// is ignored. Empty skips the check.
+    func pin(balancer: String, outbound: String, run: String) -> Bool
+    func release(balancer: String, run: String) -> Bool
+    /// Empty `provider` asks every provider.
+    func requestRefresh(provider: String) -> Bool
+}
+
+public struct XrayHealthController: XrayHealthControlling {
+    public init() {}
+
+    public func networkChanged(networkId: String) -> Bool {
+        LibXrayHealthNetworkChanged(networkId) != 0
+    }
+
+    public func networkLost() -> Bool {
+        LibXrayHealthNetworkLost() != 0
+    }
+
+    public func drainEvents() -> String? {
+        takeString(LibXrayHealthDrainEvents())
+    }
+
+    public func status() -> String? {
+        takeString(LibXrayHealthStatus())
+    }
+
+    public func pin(balancer: String, outbound: String, run: String) -> Bool {
+        LibXrayHealthPin(balancer, outbound, run) != 0
+    }
+
+    public func release(balancer: String, run: String) -> Bool {
+        LibXrayHealthRelease(balancer, run) != 0
+    }
+
+    public func requestRefresh(provider: String) -> Bool {
+        LibXrayHealthRequestRefresh(provider) != 0
+    }
+
+    private func takeString(_ response: UnsafeMutablePointer<CChar>?) -> String? {
+        guard let response else { return nil }
+        defer { free(response) }
+        return String(cString: response)
+    }
+}
