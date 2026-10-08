@@ -27,4 +27,12 @@ extern char *LibXrayReadGeoFiles(const char *data);
 extern int LibXrayConfigureLogHistory(const char *configJSON);
 extern char *LibXrayGetLogHistoryState(void);
 
+extern int LibXrayHealthNetworkChanged(const char *networkId);
+extern int LibXrayHealthNetworkLost(void);
+extern char *LibXrayHealthDrainEvents(void);
+extern char *LibXrayHealthStatus(void);
+extern int LibXrayHealthPin(const char *balancer, const char *outbound, const char *run);
+extern int LibXrayHealthRelease(const char *balancer, const char *run);
+extern int LibXrayHealthRequestRefresh(const char *provider);
+
 #endif

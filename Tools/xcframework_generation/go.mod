@@ -5,6 +5,7 @@ go 1.26.3
 require (
 	github.com/amnezia-vpn/amneziawg-go v0.2.17
 	github.com/xtls/libxray v1.260627.0
+	github.com/xtls/xray-core v1.260327.1-0.20260627131803-45cf2898ab12
 	golang.org/x/sys v0.46.0
 )
 
@@ -35,7 +36,6 @@ require (
 	github.com/vishvananda/netns v0.0.5 // indirect
 	github.com/wlynxg/anet v0.0.5 // indirect
 	github.com/xtls/reality v0.0.0-20260322125925-9234c772ba8f // indirect
-	github.com/xtls/xray-core v1.260327.1-0.20260627131803-45cf2898ab12 // indirect
 	go4.org/netipx v0.0.0-20231129151722-fdeea329fbba // indirect
 	golang.org/x/crypto v0.53.0 // indirect
 	golang.org/x/exp v0.0.0-20240506185415-9bf2ced13842 // indirect
@@ -58,4 +58,4 @@ require (
 
 replace github.com/xtls/libxray => github.com/xtls/libxray v1.260627.0
 
-replace github.com/xtls/xray-core => github.com/SnowLukin/amnezia-xray-core v1.260724.1-0.20260811152825-44af3a7bd9e1
+replace github.com/xtls/xray-core => /Users/maksim.prozorov/Documents/GitHub/xray-adaptive-host

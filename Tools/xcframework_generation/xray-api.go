@@ -4,9 +4,11 @@ import "C"
 import (
 	"encoding/base64"
 	"encoding/json"
+	"strconv"
 
 	"github.com/SnowLukin/vpn_protocols-kit/internal/loghistory"
 	libxray "github.com/xtls/libxray"
+	"github.com/xtls/xray-core/app/observatory/health"
 )
 
 var xrayLogHistory loghistory.Manager
@@ -175,4 +177,89 @@ func LibXrayReadGeoFiles(data *C.char) *C.char {
 	base64Text := base64.StdEncoding.EncodeToString([]byte(C.GoString(data)))
 	result := libxray.ReadGeoFiles(base64Text)
 	return C.CString(result)
+}
+
+// The LibXrayHealth* calls reach the health observatory of the running core.
+// Calls that return int give 1 when it was done and 0 when no core with a
+// health observatory runs or the observatory refused it; calls that return a
+// string give NULL when no such core runs, and the caller frees the string.
+
+//export LibXrayHealthNetworkChanged
+func LibXrayHealthNetworkChanged(id *C.char) C.int {
+	observer := health.Current()
+	if observer == nil {
+		return 0
+	}
+	observer.NetworkChanged(C.GoString(id))
+	return 1
+}
+
+//export LibXrayHealthNetworkLost
+func LibXrayHealthNetworkLost() C.int {
+	observer := health.Current()
+	if observer == nil {
+		return 0
+	}
+	observer.NetworkLost()
+	return 1
+}
+
+// LibXrayHealthDrainEvents returns {"dropped": n, "events": [...]}: events since
+// the previous drain and how many were lost to the full buffer.
+//
+//export LibXrayHealthDrainEvents
+func LibXrayHealthDrainEvents() *C.char {
+	observer := health.Current()
+	if observer == nil {
+		return nil
+	}
+	return C.CString(string(healthDrainEnvelope(observer.DrainEvents())))
+}
+
+func healthDrainEnvelope(events []byte, dropped uint64) []byte {
+	if len(events) == 0 {
+		events = []byte("[]")
+	}
+	out := make([]byte, 0, len(events)+48)
+	out = append(out, `{"dropped":`...)
+	out = strconv.AppendUint(out, dropped, 10)
+	out = append(out, `,"events":`...)
+	out = append(out, events...)
+	return append(out, '}')
+}
+
+//export LibXrayHealthStatus
+func LibXrayHealthStatus() *C.char {
+	observer := health.Current()
+	if observer == nil {
+		return nil
+	}
+	return C.CString(string(observer.Status()))
+}
+
+//export LibXrayHealthPin
+func LibXrayHealthPin(balancer, outbound, run *C.char) C.int {
+	observer := health.Current()
+	if observer == nil || !observer.Pin(C.GoString(balancer), C.GoString(outbound), C.GoString(run)) {
+		return 0
+	}
+	return 1
+}
+
+//export LibXrayHealthRelease
+func LibXrayHealthRelease(balancer, run *C.char) C.int {
+	observer := health.Current()
+	if observer == nil || !observer.Release(C.GoString(balancer), C.GoString(run)) {
+		return 0
+	}
+	return 1
+}
+
+//export LibXrayHealthRequestRefresh
+func LibXrayHealthRequestRefresh(provider *C.char) C.int {
+	observer := health.Current()
+	if observer == nil || !observer.RequestRefresh(C.GoString(provider)) {
+		return 0
+	}
+	return 1
 }
