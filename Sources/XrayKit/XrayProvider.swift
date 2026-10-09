@@ -143,6 +143,17 @@ public protocol XrayHealthControlling: Sendable {
     /// The request with the ticket id as JSON, with `done`; nil when the core
     /// no longer keeps it.
     func probeResult(id: UInt64) -> String?
+    /// Puts `headers` over those of the config for the requests of a provider,
+    /// such as a new token; an empty value removes one. JSON `{"ok":true}` or
+    /// `{"error"}`, which names a header and never its value.
+    func setProviderHeaders(provider: String, headers: [String: String]) -> String?
+    /// The last set the provider applied, with the headers it holds, as JSON
+    /// `{"seq", "set"}`. `set` is a string the host keeps as it is and passes
+    /// as `initial` when it starts the core without a fresh answer. nil when
+    /// nothing was applied or nothing changed since `after`, the `seq` the
+    /// host kept; 0 asks for the set whatever its number. `{"error"}` for an
+    /// unknown provider. The set holds the token: keep it in safe storage.
+    func providerSet(provider: String, after: UInt64) -> String?
 }
 
 public struct XrayHealthController: XrayHealthControlling {
@@ -197,6 +208,15 @@ public struct XrayHealthController: XrayHealthControlling {
 
     public func probeResult(id: UInt64) -> String? {
         takeGoString(LibXrayHealthProbeResult(id))
+    }
+
+    public func setProviderHeaders(provider: String, headers: [String: String]) -> String? {
+        let object = String(decoding: (try? JSONSerialization.data(withJSONObject: headers)) ?? Data(), as: UTF8.self)
+        return takeGoString(LibXrayHealthSetProviderHeaders(provider, object))
+    }
+
+    public func providerSet(provider: String, after: UInt64) -> String? {
+        takeGoString(LibXrayHealthProviderSet(provider, after))
     }
 }
 

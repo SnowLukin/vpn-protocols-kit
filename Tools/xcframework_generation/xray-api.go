@@ -4,7 +4,9 @@ import "C"
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"strconv"
+	"unicode/utf8"
 
 	"github.com/SnowLukin/vpn_protocols-kit/internal/loghistory"
 	libxray "github.com/xtls/libxray"
@@ -325,6 +327,35 @@ func LibXrayHealthProbeResult(id uint64) *C.char {
 	return healthCString(result)
 }
 
+// LibXrayHealthSetProviderHeaders puts headers over those of the config for
+// the requests of a provider, such as a new token. headersJSON is a JSON
+// object of strings; an empty value removes a header. The answer is {"ok":true}
+// or {"error"}, which names a header and never its value.
+//
+//export LibXrayHealthSetProviderHeaders
+func LibXrayHealthSetProviderHeaders(provider, headersJSON *C.char) *C.char {
+	observer := health.Current()
+	if observer == nil {
+		return nil
+	}
+	return C.CString(string(healthSetProviderHeaders(observer, C.GoString(provider), C.GoString(headersJSON))))
+}
+
+// LibXrayHealthProviderSet returns the last set the provider applied, with
+// the headers it holds, as {"seq", "set"}: set is a string with the JSON the
+// host keeps as is and passes as the initial set of the next start. NULL when
+// no core runs, nothing was applied or nothing changed since the sequence
+// number after; {"error"} for an unknown provider. The set holds the token.
+//
+//export LibXrayHealthProviderSet
+func LibXrayHealthProviderSet(provider *C.char, after uint64) *C.char {
+	observer := health.Current()
+	if observer == nil {
+		return nil
+	}
+	return healthCString(healthProviderSet(observer, C.GoString(provider), after))
+}
+
 func healthCString(data []byte) *C.char {
 	if data == nil {
 		return nil
@@ -344,6 +375,33 @@ func healthProbeTicket(observer *health.Observer, balancer, outboundsJSON string
 		return healthError(err)
 	}
 	out, _ := json.Marshal(ticket)
+	return out
+}
+
+func healthSetProviderHeaders(observer *health.Observer, provider, headersJSON string) []byte {
+	var headers map[string]string
+	// The text of a JSON error may quote a character of the input, a token.
+	if !utf8.ValidString(headersJSON) || json.Unmarshal([]byte(headersJSON), &headers) != nil || headers == nil {
+		return healthError(errors.New("headers must be a JSON object of strings in UTF-8"))
+	}
+	if err := observer.SetProviderHeaders(provider, headers); err != nil {
+		return healthError(err)
+	}
+	return []byte(`{"ok":true}`)
+}
+
+func healthProviderSet(observer *health.Observer, provider string, after uint64) []byte {
+	set, seq, err := observer.ProviderSet(provider, after)
+	if err != nil {
+		return healthError(err)
+	}
+	if set == nil {
+		return nil
+	}
+	out, _ := json.Marshal(struct {
+		Seq uint64 `json:"seq"`
+		Set string `json:"set"`
+	}{seq, string(set)})
 	return out
 }
 
