@@ -30,11 +30,11 @@ final class XrayHealthControllerTests: XCTestCase {
      "outbounds": [{"tag": "direct", "protocol": "freedom"}, {"tag": "p-old", "protocol": "blackhole"}],
      "routing": {"balancers": [{"tag": "auto", "selector": ["p-"], "strategy": {"type": "leastCost", "settings": {}}}]},
      "healthObservatory": {"subjectSelector": ["p-"], "providers": [{
-       "tag": "fresh", "url": "http://127.0.0.1:9/set", "allowPlainHttp": true, "via": ["direct"],
-       "triggers": {"interval": "1h", "minHealthy": 0, "whenExhausted": false, "maxAge": "0s", "onNetworkChange": "never"},
-       "apply": {"balancer": "auto", "tagPrefix": "p-", "protocols": ["freedom"]},
-       "initial": {"protocol": 1, "version": "v1", "outbounds": [{"tag": "x1", "protocol": "freedom"}],
-                   "headers": {"Authorization": "Bearer saved"}}}]}}
+       "tag": "fresh", "url": "http://127.0.0.1:9/set", "isPlainHttpAllowed": true, "via": ["direct"],
+       "triggers": {"interval": "1h", "minHealthyOutbounds": 0, "shouldRefreshWhenExhausted": false, "maxAge": "0s", "networkChangeMode": "never"},
+       "apply": {"balancer": "auto", "tagPrefix": "p-", "allowedProtocols": ["freedom"]},
+       "initialAnswer": {"protocol": 1, "version": "v1", "outbounds": [{"tag": "x1", "protocol": "freedom"}],
+                         "headers": {"Authorization": "Bearer saved"}}}]}}
     """
 
     private struct KeptSet: Decodable {

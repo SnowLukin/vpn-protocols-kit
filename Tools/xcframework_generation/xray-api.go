@@ -315,7 +315,7 @@ func LibXrayHealthRequestProbe(balancer, outboundsJSON *C.char) *C.char {
 }
 
 // LibXrayHealthProbeResult returns the request with the id as Status shows
-// it, "done" included; NULL when the core no longer keeps it.
+// it, "is_done" included; NULL when the core no longer keeps it.
 //
 //export LibXrayHealthProbeResult
 func LibXrayHealthProbeResult(id uint64) *C.char {

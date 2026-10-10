@@ -140,7 +140,7 @@ public protocol XrayHealthControlling: Sendable {
     /// leaves the choice to the core. JSON of the ticket
     /// `{"id", "run", "outbounds"}` or `{"error"}`.
     func requestProbe(balancer: String, outbounds: [String]) -> String?
-    /// The request with the ticket id as JSON, with `done`; nil when the core
+    /// The request with the ticket id as JSON, with `is_done`; nil when the core
     /// no longer keeps it.
     func probeResult(id: UInt64) -> String?
     /// Puts `headers` over those of the config for the requests of a provider,
