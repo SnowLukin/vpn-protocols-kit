@@ -61,4 +61,4 @@ replace github.com/xtls/libxray => github.com/xtls/libxray v1.260627.0
 
 replace github.com/xtls/xray-core => /Users/maksim.prozorov/Documents/GitHub/xray-adaptive-host
 
-replace github.com/amnezia-vpn/amneziawg-go/v3 => /Users/maksim.prozorov/Documents/GitHub/xray-adaptive-host/third_party/amneziawg-go
+replace github.com/amnezia-vpn/amneziawg-go/v3 => github.com/StarProxima/amneziawg-go/v3 v3.1.20260829-0.20261009183831-0421ab3db604
