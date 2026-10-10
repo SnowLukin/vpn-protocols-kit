@@ -7,9 +7,9 @@ import XrayKit
 final class XrayHealthControllerTests: XCTestCase {
     private static let config = """
     {"log": {"loglevel": "none"},
-     "outbounds": [{"tag": "a1", "protocol": "freedom"}, {"tag": "block", "protocol": "blackhole"}],
-     "healthObservatory": {"subjectSelector": ["a"]},
-     "routing": {"balancers": [{"tag": "auto", "selector": ["a"],
+     "outbounds": [{"tag": "a1", "protocol": "freedom", "path": {"balancer": "auto", "cost": 1}}, {"tag": "block", "protocol": "blackhole"}],
+     "healthObservatory": {},
+     "routing": {"balancers": [{"tag": "auto",
                                 "strategy": {"type": "leastCost"}, "fallbackTag": "block"}]}}
     """
 
@@ -27,13 +27,13 @@ final class XrayHealthControllerTests: XCTestCase {
     /// The provider never makes a request: its triggers are off.
     private static let providerConfig = """
     {"log": {"loglevel": "none"},
-     "outbounds": [{"tag": "direct", "protocol": "freedom"}, {"tag": "p-old", "protocol": "blackhole"}],
-     "routing": {"balancers": [{"tag": "auto", "selector": ["p-"], "strategy": {"type": "leastCost", "settings": {}}}]},
-     "healthObservatory": {"subjectSelector": ["p-"], "providers": [{
+     "outbounds": [{"tag": "direct", "protocol": "freedom"}, {"tag": "p-old", "protocol": "blackhole", "path": {"balancer": "auto", "cost": 1}}],
+     "routing": {"balancers": [{"tag": "auto", "strategy": {"type": "leastCost", "settings": {}}}]},
+     "healthObservatory": {"providers": [{
        "tag": "fresh", "url": "http://127.0.0.1:9/set", "isPlainHttpAllowed": true, "via": ["direct"],
        "triggers": {"interval": "1h", "minHealthyOutbounds": 0, "shouldRefreshWhenExhausted": false, "maxAge": "0s", "networkChangeMode": "never"},
        "apply": {"balancer": "auto", "tagPrefix": "p-", "allowedProtocols": ["freedom"]},
-       "initialAnswer": {"protocol": 1, "version": "v1", "outbounds": [{"tag": "x1", "protocol": "freedom"}],
+       "initialAnswer": {"protocol": 1, "version": "v1", "outbounds": [{"tag": "x1", "path": {"balancer": "auto", "cost": 1}, "protocol": "freedom"}],
                          "headers": {"Authorization": "Bearer saved"}}}]}}
     """
 

@@ -15,9 +15,9 @@ import (
 
 func TestHealthObserverOfCoreStartedThroughLibXray(t *testing.T) {
 	config := `{"log": {"loglevel": "none"},
-		"outbounds": [{"tag": "a1", "protocol": "freedom"}, {"tag": "block", "protocol": "blackhole"}],
-		"healthObservatory": {"subjectSelector": ["a"]},
-		"routing": {"balancers": [{"tag": "auto", "selector": ["a"],
+		"outbounds": [{"tag": "a1", "protocol": "freedom", "path": {"balancer": "auto", "cost": 1}}, {"tag": "block", "protocol": "blackhole"}],
+		"healthObservatory": {},
+		"routing": {"balancers": [{"tag": "auto",
 			"strategy": {"type": "leastCost"}, "fallbackTag": "block"}]}}`
 	request, _ := json.Marshal(libxray.RunXrayFromJSONRequest{DatDir: t.TempDir(), ConfigJSON: config})
 	assertLibXrayOK(t, libxray.RunXrayFromJSON(base64.StdEncoding.EncodeToString(request)))
@@ -65,10 +65,10 @@ func TestHealthProbeTicketOfCoreStartedThroughLibXray(t *testing.T) {
 	config := fmt.Sprintf(`{"log": {"loglevel": "none"},
 		"inbounds": [{"tag": "in", "listen": "127.0.0.1", "port": %d, "protocol": "dokodemo-door",
 			"settings": {"address": "127.0.0.1", "port": %d, "network": "tcp"}}],
-		"outbounds": [{"tag": "a1", "protocol": "freedom"}, {"tag": "block", "protocol": "blackhole"}],
-		"healthObservatory": {"subjectSelector": ["a"]},
+		"outbounds": [{"tag": "a1", "protocol": "freedom", "path": {"balancer": "auto", "cost": 1}}, {"tag": "block", "protocol": "blackhole"}],
+		"healthObservatory": {},
 		"routing": {"rules": [{"inboundTag": ["in"], "balancerTag": "auto"}],
-			"balancers": [{"tag": "auto", "selector": ["a"], "strategy": {"type": "leastCost"}, "fallbackTag": "block"}]}}`,
+			"balancers": [{"tag": "auto", "strategy": {"type": "leastCost"}, "fallbackTag": "block"}]}}`,
 		inbound, target.Addr().(*net.TCPAddr).Port)
 	request, _ := json.Marshal(libxray.RunXrayFromJSONRequest{DatDir: t.TempDir(), ConfigJSON: config})
 	assertLibXrayOK(t, libxray.RunXrayFromJSON(base64.StdEncoding.EncodeToString(request)))
@@ -114,13 +114,13 @@ func TestHealthProbeTicketOfCoreStartedThroughLibXray(t *testing.T) {
 // providerCoreConfig starts with a provider whose initial set holds one
 // token; its triggers are off, so no request ever leaves.
 const providerCoreConfig = `{"log": {"loglevel": "none"},
-	"outbounds": [{"tag": "direct", "protocol": "freedom"}, {"tag": "p-old", "protocol": "blackhole"}],
-	"routing": {"balancers": [{"tag": "auto", "selector": ["p-"], "strategy": {"type": "leastCost", "settings": {}}}]},
-	"healthObservatory": {"subjectSelector": ["p-"], "providers": [{
+	"outbounds": [{"tag": "direct", "protocol": "freedom"}, {"tag": "p-old", "protocol": "blackhole", "path": {"balancer": "auto", "cost": 1}}],
+	"routing": {"balancers": [{"tag": "auto", "strategy": {"type": "leastCost", "settings": {}}}]},
+	"healthObservatory": {"providers": [{
 		"tag": "fresh", "url": "http://127.0.0.1:9/set", "isPlainHttpAllowed": true, "via": ["direct"],
 		"triggers": {"interval": "1h", "minHealthyOutbounds": 0, "shouldRefreshWhenExhausted": false, "maxAge": "0s", "networkChangeMode": "never"},
 		"apply": {"balancer": "auto", "tagPrefix": "p-", "allowedProtocols": ["freedom"]},
-		"initialAnswer": {"protocol": 1, "version": "v1", "outbounds": [{"tag": "x1", "protocol": "freedom"}],
+		"initialAnswer": {"protocol": 1, "version": "v1", "outbounds": [{"tag": "x1", "path": {"balancer": "auto", "cost": 1}, "protocol": "freedom"}],
 			"headers": {"Authorization": "Bearer saved"}}}]}}`
 
 func TestHealthProviderHeadersAndSetOfCoreStartedThroughLibXray(t *testing.T) {
@@ -245,9 +245,9 @@ func TestHealthSetProviderHeadersRefusals(t *testing.T) {
 
 func TestHealthProviderCallsWithoutProviders(t *testing.T) {
 	request, _ := json.Marshal(libxray.RunXrayFromJSONRequest{DatDir: t.TempDir(), ConfigJSON: `{"log": {"loglevel": "none"},
-		"outbounds": [{"tag": "a1", "protocol": "freedom"}, {"tag": "block", "protocol": "blackhole"}],
-		"healthObservatory": {"subjectSelector": ["a"]},
-		"routing": {"balancers": [{"tag": "auto", "selector": ["a"], "strategy": {"type": "leastCost"}, "fallbackTag": "block"}]}}`})
+		"outbounds": [{"tag": "a1", "protocol": "freedom", "path": {"balancer": "auto", "cost": 1}}, {"tag": "block", "protocol": "blackhole"}],
+		"healthObservatory": {},
+		"routing": {"balancers": [{"tag": "auto", "strategy": {"type": "leastCost"}, "fallbackTag": "block"}]}}`})
 	assertLibXrayOK(t, libxray.RunXrayFromJSON(base64.StdEncoding.EncodeToString(request)))
 	defer libxray.StopXray()
 	observer := health.Current()
