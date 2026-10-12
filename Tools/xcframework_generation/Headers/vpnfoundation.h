@@ -29,6 +29,7 @@ extern char *LibXrayGetLogHistoryState(void);
 
 extern int LibXrayHealthNetworkChanged(const char *networkId);
 extern int LibXrayHealthNetworkLost(void);
+extern int LibXrayHealthUserPresent(void);
 extern char *LibXrayHealthDrainEvents(void);
 extern char *LibXrayHealthStatus(void);
 extern int LibXrayHealthPin(const char *balancer, const char *outbound, const char *run);

@@ -206,6 +206,20 @@ func LibXrayHealthNetworkLost() C.int {
 	return 1
 }
 
+// LibXrayHealthUserPresent tells that the user unlocked the device, so the core
+// may check selected outbounds it has no fresh proof for. It returns at once,
+// before any check ends.
+//
+//export LibXrayHealthUserPresent
+func LibXrayHealthUserPresent() C.int {
+	observer := health.Current()
+	if observer == nil {
+		return 0
+	}
+	observer.UserPresent()
+	return 1
+}
+
 // LibXrayHealthDrainEvents returns {"dropped": n, "events": [...]}: events since
 // the previous drain and how many were lost to the full buffer.
 //

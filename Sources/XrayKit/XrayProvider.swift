@@ -116,6 +116,10 @@ public protocol XrayHealthControlling: Sendable {
     func networkChanged(networkId: String) -> Bool
     /// No network; the core pauses its decisions until `networkChanged`.
     func networkLost() -> Bool
+    /// The user unlocked the device; the core may check selected outbounds it
+    /// has no fresh proof for. Returns at once: true means a core took the
+    /// call, not that a check ran or passed.
+    func userPresent() -> Bool
     /// `{"dropped": n, "events": [...]}`: events since the previous drain and
     /// how many were lost to the full buffer.
     func drainEvents() -> String?
@@ -165,6 +169,10 @@ public struct XrayHealthController: XrayHealthControlling {
 
     public func networkLost() -> Bool {
         LibXrayHealthNetworkLost() != 0
+    }
+
+    public func userPresent() -> Bool {
+        LibXrayHealthUserPresent() != 0
     }
 
     public func drainEvents() -> String? {

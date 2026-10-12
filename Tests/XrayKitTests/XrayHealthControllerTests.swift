@@ -24,6 +24,19 @@ final class XrayHealthControllerTests: XCTestCase {
         XCTAssertNil(health.providerSet(provider: "fresh", after: 0))
     }
 
+    func testUserPresentIsTakenOnlyByARunningCore() async throws {
+        let health = XrayHealthController()
+        XCTAssertFalse(health.userPresent())
+
+        let xray = XrayProvider()
+        try await xray.start(config: Self.config, datDir: NSTemporaryDirectory())
+        addTeardownBlock { try? await xray.stop() }
+        XCTAssertTrue(health.userPresent())
+
+        try await xray.stop()
+        XCTAssertFalse(health.userPresent())
+    }
+
     /// The provider never makes a request: its triggers are off.
     private static let providerConfig = """
     {"log": {"loglevel": "none"},
