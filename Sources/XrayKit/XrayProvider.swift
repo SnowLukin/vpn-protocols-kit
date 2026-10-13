@@ -123,6 +123,8 @@ public protocol XrayHealthControlling: Sendable {
     /// `{"dropped": n, "events": [...]}`: events since the previous drain and
     /// how many were lost to the full buffer.
     func drainEvents() -> String?
+    /// Local diagnostics only; includes network identity, server_name and last_error.
+    /// Send report() or takeReport(final:) to analytics.
     func status() -> String?
     /// `run` comes from `status()`; a request for an earlier run of the core
     /// is ignored. Empty skips the check.
@@ -153,7 +155,7 @@ public protocol XrayHealthControlling: Sendable {
     func setProviderHeaders(provider: String, headers: [String: String]) -> String?
     /// The last set the provider applied, with the headers it holds, as JSON
     /// `{"seq", "set"}`. `set` is a string the host keeps as it is and passes
-    /// as `initial` when it starts the core without a fresh answer. nil when
+    /// as `initialAnswer` when it starts the core without a fresh answer. nil when
     /// nothing was applied or nothing changed since `after`, the `seq` the
     /// host kept; 0 asks for the set whatever its number. `{"error"}` for an
     /// unknown provider. The set holds the token: keep it in safe storage.
