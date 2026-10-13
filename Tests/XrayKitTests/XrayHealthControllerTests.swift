@@ -46,7 +46,7 @@ final class XrayHealthControllerTests: XCTestCase {
     }
     func testNetworkLabelsOnRejectsMalformedMetadataAtomically() async throws {
         let xray = XrayProvider()
-        try await xray.start(config: #"{"log":{"loglevel":"none"},"outbounds":[{"tag":"direct","protocol":"freedom"}],"healthObservatory":{"network":{"hostLabels":{"isEnabled":true}},"telemetry":{"report":{"isEnabled":true,"quietSampleFraction":1}}}}"#, datDir: NSTemporaryDirectory())
+        try await xray.start(config: #"{"log":{"loglevel":"none"},"outbounds":[{"tag":"direct","protocol":"freedom"}],"healthObservatory":{"network":{"hostLabels":{}},"telemetry":{"report":{"quietSampleFraction":1}}}}"#, datDir: NSTemporaryDirectory())
         addTeardownBlock { try? await xray.stop() }
         let health = XrayHealthController()
         XCTAssertTrue(health.networkChangedWithLabels(networkId: "home", labels: #"{"type":"wifi"}"#))
@@ -77,7 +77,7 @@ final class XrayHealthControllerTests: XCTestCase {
         }
     }
     func testTypedUDPRequestReachesTheRunningCore() async throws {
-        let config = #"{"log":{"loglevel":"none"},"outbounds":[{"tag":"direct","protocol":"freedom"}],"healthObservatory":{"probes":{"requests":{"isEnabled":true}}}}"#
+        let config = #"{"log":{"loglevel":"none"},"outbounds":[{"tag":"direct","protocol":"freedom"}],"healthObservatory":{"probes":{"requests":{}}}}"#
         let xray = XrayProvider()
         try await xray.start(config: config, datDir: NSTemporaryDirectory())
         addTeardownBlock { try? await xray.stop() }

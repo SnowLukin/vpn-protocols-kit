@@ -29,7 +29,7 @@ func TestHealthCBridgeSharedResult(t *testing.T) {
 	}
 }
 func TestHealthCBridgeTypedUDPAndDisabledSignals(t *testing.T) {
-	config := `{"log":{"loglevel":"none"},"outbounds":[{"tag":"direct","protocol":"freedom"}],"healthObservatory":{"probes":{"requests":{"isEnabled":true}}}}`
+	config := `{"log":{"loglevel":"none"},"outbounds":[{"tag":"direct","protocol":"freedom"}],"healthObservatory":{"probes":{"requests":{}}}}`
 	request, _ := json.Marshal(libxray.RunXrayFromJSONRequest{DatDir: t.TempDir(), ConfigJSON: config})
 	var start struct {
 		Success bool   `json:"success"`
