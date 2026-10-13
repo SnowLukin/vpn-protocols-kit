@@ -109,131 +109,150 @@ public actor XrayProvider: XrayProviding {
 /// Host calls of the health observatory of the running core. Every call
 /// answers false or nil when no core with a `healthObservatory` section runs,
 /// so the caller does not have to know whether the config enabled it.
+public struct XrayHealthCommandError: Decodable, Equatable {
+    public let code: String
+    public let message: String
+}
+
+public struct XrayHealthResult<Payload: Decodable>: Decodable {
+    public let success: Bool
+    public let run: String?
+    public let data: Payload?
+    public let error: XrayHealthCommandError?
+}
+
+/// A typed JSON value for extensible diagnostics and complete provider sets.
+public indirect enum XrayHealthJSON: Codable, Equatable {
+    case object([String: XrayHealthJSON]), array([XrayHealthJSON]), string(String), number(Decimal), bool(Bool), null
+    public init(from decoder: Decoder) throws {
+        let value = try decoder.singleValueContainer()
+        if value.decodeNil() { self = .null }
+        else if let x = try? value.decode(Bool.self) { self = .bool(x) }
+        else if let x = try? value.decode(String.self) { self = .string(x) }
+        else if let x = try? value.decode(Decimal.self) { self = .number(x) }
+        else if let x = try? value.decode([String: XrayHealthJSON].self) { self = .object(x) }
+        else { self = .array(try value.decode([XrayHealthJSON].self)) }
+    }
+    public func encode(to encoder: Encoder) throws {
+        var value = encoder.singleValueContainer()
+        switch self {
+        case .object(let x): try value.encode(x)
+        case .array(let x): try value.encode(x)
+        case .string(let x): try value.encode(x)
+        case .number(let x): try value.encode(x)
+        case .bool(let x): try value.encode(x)
+        case .null: try value.encodeNil()
+        }
+    }
+}
+
+public struct XrayHealthProbeRequest: Encodable, Equatable {
+    public let balancer: String
+    public let outbounds: [String]
+    public let isUdp: Bool
+    public init(balancer: String, outbounds: [String] = [], isUdp: Bool = false) {
+        self.balancer = balancer
+        self.outbounds = outbounds
+        self.isUdp = isUdp
+    }
+}
+public struct XrayHealthProbeTicket: Decodable {
+    public let id: UInt64
+    public let run: String
+    public let outbounds: [String]
+}
+public struct XrayHealthProbeOutbound: Decodable {
+    public let outbound: String
+    public let result: String
+    public let source: String?
+    public let rttMs: Int64?
+    public let udp: XrayHealthJSON?
+    enum CodingKeys: String, CodingKey { case outbound, result, source, udp; case rttMs = "rtt_ms" }
+}
+public struct XrayHealthProbeResult: Decodable {
+    public let id: UInt64
+    public let run: String
+    public let balancer: String
+    public let isUdp: Bool
+    public let isDone: Bool
+    public let ageMs: Int64
+    public let end: String?
+    public let outbounds: [XrayHealthProbeOutbound]
+    enum CodingKeys: String, CodingKey {
+        case id, run, balancer, end, outbounds
+        case isUdp = "is_udp", isDone = "is_done", ageMs = "age_ms"
+    }
+}
+public struct XrayHealthProviderSet: Decodable {
+    public let seq: UInt64
+    /// Complete object valid as providers[].initialAnswer, including credentials.
+    /// Store only in protected local storage. Never send to analytics.
+    public let set: XrayHealthJSON
+}
+public struct XrayHealthEvent: Decodable {
+    public let seq: UInt64
+    public let ts: Int64
+    public let type: String
+    public let fields: [String: XrayHealthJSON]?
+}
+public struct XrayHealthEvents: Decodable {
+    public let events: [XrayHealthEvent]
+    public let dropped: UInt64
+}
+public struct XrayHealthEmpty: Decodable {}
+
 public protocol XrayHealthControlling: Sendable {
-    /// The device moved to another network. `networkId` lets the core
-    /// remember working outbounds per network; empty when networks cannot
-    /// be told apart.
     func networkChanged(networkId: String) -> Bool
-    /// No network; the core pauses its decisions until `networkChanged`.
+    func networkChangedWithLabels(networkId: String, labels: String) -> Bool
     func networkLost() -> Bool
-    /// The user unlocked the device; the core may check selected outbounds it
-    /// has no fresh proof for. Returns at once: true means a core took the
-    /// call, not that a check ran or passed.
     func userPresent() -> Bool
-    /// `{"dropped": n, "events": [...]}`: events since the previous drain and
-    /// how many were lost to the full buffer.
-    func drainEvents() -> String?
-    /// Local diagnostics only; includes network identity, server_name and last_error.
-    /// Send report() or takeReport(final:) to analytics.
-    func status() -> String?
-    /// `run` comes from `status()`; a request for an earlier run of the core
-    /// is ignored. Empty skips the check.
+    func setMemoryLow(_ low: Bool) -> Bool
     func pin(balancer: String, outbound: String, run: String) -> Bool
     func release(balancer: String, run: String) -> Bool
-    /// Empty `provider` asks every provider.
-    func requestRefresh(provider: String) -> Bool
-    /// The process is close to the memory limit the system kills it at, so the
-    /// core puts off work that can wait; false when memory is fine again.
-    func setMemoryLow(_ low: Bool) -> Bool
-    /// The report of the window as JSON when the core says one is due, and a
-    /// new window; nil when none is due. `final` asks for the last report of
-    /// the run before the core stops.
-    func takeReport(final: Bool) -> String?
-    /// The report a stop would bring now, without closing its window; nil
-    /// when it would bring none. A host keeps it in case it is killed.
-    func report() -> String?
-    /// Probes outbounds of a `leastCost` balancer now; empty `outbounds`
-    /// leaves the choice to the core. JSON of the ticket
-    /// `{"id", "run", "outbounds"}` or `{"error"}`.
-    func requestProbe(balancer: String, outbounds: [String]) -> String?
-    /// The request with the ticket id as JSON, with `is_done`; nil when the core
-    /// no longer keeps it.
-    func probeResult(id: UInt64) -> String?
-    /// Puts `headers` over those of the config for the requests of a provider,
-    /// such as a new token; an empty value removes one. JSON `{"ok":true}` or
-    /// `{"error"}`, which names a header and never its value.
-    func setProviderHeaders(provider: String, headers: [String: String]) -> String?
-    /// The last set the provider applied, with the headers it holds, as JSON
-    /// `{"seq", "set"}`. `set` is a string the host keeps as it is and passes
-    /// as `initialAnswer` when it starts the core without a fresh answer. nil when
-    /// nothing was applied or nothing changed since `after`, the `seq` the
-    /// host kept; 0 asks for the set whatever its number. `{"error"}` for an
-    /// unknown provider. The set holds the token: keep it in safe storage.
-    func providerSet(provider: String, after: UInt64) -> String?
+    func requestProviderRefresh(provider: String) -> Bool
+    func drainEvents() -> XrayHealthResult<XrayHealthEvents>?
+    /// Local diagnostics only: addresses and network identity may be present.
+    func status() -> XrayHealthResult<XrayHealthJSON>?
+    func peekReport() -> XrayHealthResult<XrayHealthJSON>?
+    func takeReport(isFinal: Bool) -> XrayHealthResult<XrayHealthJSON>?
+    func requestProbe(_ request: XrayHealthProbeRequest) -> XrayHealthResult<XrayHealthProbeTicket>?
+    func probeResult(run: String, id: UInt64) -> XrayHealthResult<XrayHealthProbeResult>?
+    func setProviderHeaders(provider: String, headers: [String: String]) -> XrayHealthResult<XrayHealthEmpty>?
+    func exportProviderSet(provider: String, after: UInt64) -> XrayHealthResult<XrayHealthProviderSet>?
 }
 
 public struct XrayHealthController: XrayHealthControlling {
     public init() {}
-
-    public func networkChanged(networkId: String) -> Bool {
-        LibXrayHealthNetworkChanged(networkId) != 0
+    public func networkChanged(networkId: String) -> Bool { LibXrayHealthNetworkChanged(networkId) != 0 }
+    public func networkChangedWithLabels(networkId: String, labels: String) -> Bool { LibXrayHealthNetworkChangedWithLabels(networkId, labels) != 0 }
+    public func networkLost() -> Bool { LibXrayHealthNetworkLost() != 0 }
+    public func userPresent() -> Bool { LibXrayHealthUserPresent() != 0 }
+    public func setMemoryLow(_ low: Bool) -> Bool { LibXrayHealthSetMemoryLow(low ? 1 : 0) != 0 }
+    public func pin(balancer: String, outbound: String, run: String) -> Bool { LibXrayHealthPin(balancer, outbound, run) != 0 }
+    public func release(balancer: String, run: String) -> Bool { LibXrayHealthRelease(balancer, run) != 0 }
+    public func requestProviderRefresh(provider: String) -> Bool { LibXrayHealthRequestProviderRefresh(provider) != 0 }
+    public func drainEvents() -> XrayHealthResult<XrayHealthEvents>? { decodeHealth(LibXrayHealthDrainEvents()) }
+    public func status() -> XrayHealthResult<XrayHealthJSON>? { decodeHealth(LibXrayHealthStatus()) }
+    public func peekReport() -> XrayHealthResult<XrayHealthJSON>? { decodeHealth(LibXrayHealthPeekReport()) }
+    public func takeReport(isFinal: Bool) -> XrayHealthResult<XrayHealthJSON>? { decodeHealth(LibXrayHealthTakeReport(isFinal ? 1 : 0)) }
+    public func requestProbe(_ request: XrayHealthProbeRequest) -> XrayHealthResult<XrayHealthProbeTicket>? {
+        guard let bytes = try? JSONEncoder().encode(request) else { return nil }
+        return decodeHealth(LibXrayHealthRequestProbe(String(decoding: bytes, as: UTF8.self)))
     }
-
-    public func networkLost() -> Bool {
-        LibXrayHealthNetworkLost() != 0
+    public func probeResult(run: String, id: UInt64) -> XrayHealthResult<XrayHealthProbeResult>? { decodeHealth(LibXrayHealthProbeResult(run, id)) }
+    public func setProviderHeaders(provider: String, headers: [String: String]) -> XrayHealthResult<XrayHealthEmpty>? {
+        guard let bytes = try? JSONEncoder().encode(headers) else { return nil }
+        return decodeHealth(LibXrayHealthSetProviderHeaders(provider, String(decoding: bytes, as: UTF8.self)))
     }
-
-    public func userPresent() -> Bool {
-        LibXrayHealthUserPresent() != 0
-    }
-
-    public func drainEvents() -> String? {
-        takeGoString(LibXrayHealthDrainEvents())
-    }
-
-    public func status() -> String? {
-        takeGoString(LibXrayHealthStatus())
-    }
-
-    public func pin(balancer: String, outbound: String, run: String) -> Bool {
-        LibXrayHealthPin(balancer, outbound, run) != 0
-    }
-
-    public func release(balancer: String, run: String) -> Bool {
-        LibXrayHealthRelease(balancer, run) != 0
-    }
-
-    public func requestRefresh(provider: String) -> Bool {
-        LibXrayHealthRequestRefresh(provider) != 0
-    }
-
-    public func setMemoryLow(_ low: Bool) -> Bool {
-        LibXrayHealthSetMemoryLow(low ? 1 : 0) != 0
-    }
-
-    public func takeReport(final: Bool) -> String? {
-        takeGoString(LibXrayHealthTakeReport(final ? 1 : 0))
-    }
-
-    public func report() -> String? {
-        takeGoString(LibXrayHealthReport())
-    }
-
-    public func requestProbe(balancer: String, outbounds: [String]) -> String? {
-        let tags = outbounds.isEmpty
-            ? ""
-            : String(decoding: (try? JSONSerialization.data(withJSONObject: outbounds)) ?? Data(), as: UTF8.self)
-        return takeGoString(LibXrayHealthRequestProbe(balancer, tags))
-    }
-
-    public func probeResult(id: UInt64) -> String? {
-        takeGoString(LibXrayHealthProbeResult(id))
-    }
-
-    public func setProviderHeaders(provider: String, headers: [String: String]) -> String? {
-        let object = String(decoding: (try? JSONSerialization.data(withJSONObject: headers)) ?? Data(), as: UTF8.self)
-        return takeGoString(LibXrayHealthSetProviderHeaders(provider, object))
-    }
-
-    public func providerSet(provider: String, after: UInt64) -> String? {
-        takeGoString(LibXrayHealthProviderSet(provider, after))
-    }
+    public func exportProviderSet(provider: String, after: UInt64) -> XrayHealthResult<XrayHealthProviderSet>? { decodeHealth(LibXrayHealthExportProviderSet(provider, after)) }
 }
 
-/// The Go exports allocate their strings with C.CString and leave them to the
-/// caller to free.
-private func takeGoString(_ response: UnsafeMutablePointer<CChar>?) -> String? {
+private func decodeHealth<Payload: Decodable>(_ response: UnsafeMutablePointer<CChar>?) -> XrayHealthResult<Payload>? {
     guard let response else { return nil }
     defer { free(response) }
-    return String(cString: response)
+    return try? JSONDecoder().decode(XrayHealthResult<Payload>.self, from: Data(String(cString: response).utf8))
+}
+
+private func takeGoString(_ response: UnsafeMutablePointer<CChar>?) -> String? {
+ guard let response else {return nil};defer {free(response)};return String(cString:response)
 }

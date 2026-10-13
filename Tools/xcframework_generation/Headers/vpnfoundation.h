@@ -28,19 +28,20 @@ extern int LibXrayConfigureLogHistory(const char *configJSON);
 extern char *LibXrayGetLogHistoryState(void);
 
 extern int LibXrayHealthNetworkChanged(const char *networkId);
+extern int LibXrayHealthNetworkChangedWithLabels(const char *networkId, const char *labels);
 extern int LibXrayHealthNetworkLost(void);
 extern int LibXrayHealthUserPresent(void);
 extern char *LibXrayHealthDrainEvents(void);
 extern char *LibXrayHealthStatus(void);
 extern int LibXrayHealthPin(const char *balancer, const char *outbound, const char *run);
 extern int LibXrayHealthRelease(const char *balancer, const char *run);
-extern int LibXrayHealthRequestRefresh(const char *provider);
+extern int LibXrayHealthRequestProviderRefresh(const char *provider);
 extern int LibXrayHealthSetMemoryLow(int low);
 extern char *LibXrayHealthTakeReport(int final);
-extern char *LibXrayHealthReport(void);
-extern char *LibXrayHealthRequestProbe(const char *balancer, const char *outboundsJSON);
-extern char *LibXrayHealthProbeResult(uint64_t id);
+extern char *LibXrayHealthPeekReport(void);
+extern char *LibXrayHealthRequestProbe(const char *requestJSON);
+extern char *LibXrayHealthProbeResult(const char *run, uint64_t id);
 extern char *LibXrayHealthSetProviderHeaders(const char *provider, const char *headersJSON);
-extern char *LibXrayHealthProviderSet(const char *provider, uint64_t after);
+extern char *LibXrayHealthExportProviderSet(const char *provider, uint64_t after);
 
 #endif

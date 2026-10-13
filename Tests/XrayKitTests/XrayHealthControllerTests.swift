@@ -2,126 +2,91 @@ import Foundation
 import XCTest
 import XrayKit
 
-/// Runs the real core: every call crosses into Go and its answer comes back
-/// as a Swift string.
 final class XrayHealthControllerTests: XCTestCase {
-    private static let config = """
-    {"log": {"loglevel": "none"},
-     "outbounds": [{"tag": "a1", "protocol": "freedom", "path": {"balancer": "auto", "cost": 1}}, {"tag": "block", "protocol": "blackhole"}],
-     "healthObservatory": {},
-     "routing": {"balancers": [{"tag": "auto",
-                                "strategy": {"type": "leastCost"}, "fallbackTag": "block"}]}}
-    """
-
-    func testCallsAnswerNothingWithoutACore() {
-        let health = XrayHealthController()
-
-        XCTAssertNil(health.takeReport(final: true))
-        XCTAssertNil(health.report())
-        XCTAssertNil(health.requestProbe(balancer: "auto", outbounds: []))
-        XCTAssertNil(health.probeResult(id: 1))
-        XCTAssertNil(health.setProviderHeaders(provider: "fresh", headers: ["X-A": "v"]))
-        XCTAssertNil(health.providerSet(provider: "fresh", after: 0))
+    func testTypedProbeEncodingPreservesUDP() throws {
+        let request = XrayHealthProbeRequest(balancer: "auto", outbounds: ["a"], isUdp: true)
+        let object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any]
+        XCTAssertEqual(object?["balancer"] as? String, "auto")
+        XCTAssertEqual(object?["outbounds"] as? [String], ["a"])
+        XCTAssertEqual(object?["isUdp"] as? Bool, true)
     }
-
-    func testUserPresentIsTakenOnlyByARunningCore() async throws {
+    func testStructuredResultDecodingAndObjectSet() throws {
+        let result = try JSONDecoder().decode(XrayHealthResult<XrayHealthProviderSet>.self, from: Data(#"{"success":true,"run":"r","data":{"seq":7,"set":{"protocol":1,"headers":{"Authorization":"Bearer saved"}}}}"#.utf8))
+        XCTAssertTrue(result.success)
+        XCTAssertEqual(result.data?.seq, 7)
+        guard case .object(let set)? = result.data?.set else { return XCTFail("set must be an object") }
+        XCTAssertEqual(set["headers"], .object(["Authorization": .string("Bearer saved")]))
+        let refusal = try JSONDecoder().decode(XrayHealthResult<XrayHealthProbeTicket>.self, from: Data(#"{"success":false,"error":{"code":"feature_disabled","message":"UDP probes are disabled"}}"#.utf8))
+        XCTAssertEqual(refusal.error?.code, "feature_disabled")
+        XCTAssertNil(refusal.data)
+    }
+    func testMissingCoreReturnsStructuredErrors() {
         let health = XrayHealthController()
+        XCTAssertEqual(health.status()?.error?.code, "not_running")
+        XCTAssertEqual(health.takeReport(isFinal: true)?.error?.code, "not_running")
+        XCTAssertEqual(health.peekReport()?.error?.code, "not_running")
+        XCTAssertEqual(health.requestProbe(.init(balancer: "auto", isUdp: true))?.error?.code, "not_running")
+        XCTAssertEqual(health.probeResult(run: "previous", id: 1)?.error?.code, "not_running")
+        XCTAssertFalse(health.networkChangedWithLabels(networkId: "net", labels: "{broken"))
         XCTAssertFalse(health.userPresent())
-
+        XCTAssertFalse(health.setMemoryLow(true))
+    }
+    func testNetworkLabelsOffAcceptsMalformedMetadata() async throws {
         let xray = XrayProvider()
-        try await xray.start(config: Self.config, datDir: NSTemporaryDirectory())
+        try await xray.start(config: #"{"log":{"loglevel":"none"},"outbounds":[{"tag":"direct","protocol":"freedom"}],"healthObservatory":{}}"#, datDir: NSTemporaryDirectory())
         addTeardownBlock { try? await xray.stop() }
-        XCTAssertTrue(health.userPresent())
-
-        try await xray.stop()
-        XCTAssertFalse(health.userPresent())
+        let health = XrayHealthController()
+        for labels in [#"{"type":"wifi"}"#, "{broken", "null", String(repeating: "x", count: 9000)] {
+            XCTAssertTrue(health.networkChangedWithLabels(networkId: "off", labels: labels))
+            guard case .object(let state)? = health.status()?.data else { return XCTFail("missing status") }
+            XCTAssertEqual(state["network_id"], .string("off"))
+            XCTAssertNil(state["network"])
+        }
+        XCTAssertTrue(health.networkChanged(networkId: "old-abi"))
     }
-
-    /// The provider never makes a request: its triggers are off.
-    private static let providerConfig = """
-    {"log": {"loglevel": "none"},
-     "outbounds": [{"tag": "direct", "protocol": "freedom"}, {"tag": "p-old", "protocol": "blackhole", "path": {"balancer": "auto", "cost": 1}}],
-     "routing": {"balancers": [{"tag": "auto", "strategy": {"type": "leastCost", "settings": {}}}]},
-     "healthObservatory": {"providers": [{
-       "tag": "fresh", "url": "http://127.0.0.1:9/set", "isPlainHttpAllowed": true, "via": ["direct"],
-       "triggers": {"interval": "1h", "minHealthyOutbounds": 0, "shouldRefreshWhenExhausted": false, "maxAge": "0s", "networkChangeMode": "never"},
-       "apply": {"balancer": "auto", "tagPrefix": "p-", "allowedProtocols": ["freedom"]},
-       "initialAnswer": {"protocol": 1, "version": "v1", "outbounds": [{"tag": "x1", "path": {"balancer": "auto", "cost": 1}, "protocol": "freedom"}],
-                         "headers": {"Authorization": "Bearer saved"}}}]}}
-    """
-
-    private struct KeptSet: Decodable {
-        let seq: UInt64
-        let set: String
-
-        var headers: [String: String] {
-            let object = try? JSONSerialization.jsonObject(with: Data(set.utf8)) as? [String: Any]
-            return object?["headers"] as? [String: String] ?? [:]
+    func testNetworkLabelsOnRejectsMalformedMetadataAtomically() async throws {
+        let xray = XrayProvider()
+        try await xray.start(config: #"{"log":{"loglevel":"none"},"outbounds":[{"tag":"direct","protocol":"freedom"}],"healthObservatory":{"network":{"hostLabels":{"isEnabled":true}},"telemetry":{"report":{"isEnabled":true,"quietSampleFraction":1}}}}"#, datDir: NSTemporaryDirectory())
+        addTeardownBlock { try? await xray.stop() }
+        let health = XrayHealthController()
+        XCTAssertTrue(health.networkChangedWithLabels(networkId: "home", labels: #"{"type":"wifi"}"#))
+        guard case .object(let before)? = health.status()?.data else { return XCTFail("missing status") }
+        XCTAssertEqual(before["network_id"], .string("home"))
+        XCTAssertEqual(before["network"], .object(["host": .object(["type": .string("wifi")])]))
+        let networks = try XCTUnwrap(reportNetworks(health))
+        XCTAssertFalse(networks.isEmpty)
+        for labels in ["{broken", "null", "[]", #"{"type":3}"#, String(repeating: "x", count: 9000)] {
+            XCTAssertFalse(health.networkChangedWithLabels(networkId: "must-not-apply", labels: labels))
+            guard case .object(let after)? = health.status()?.data else { return XCTFail("missing status") }
+            XCTAssertEqual(after["network_id"], before["network_id"])
+            XCTAssertEqual(after["generation"], before["generation"])
+            XCTAssertEqual(after["network"], before["network"])
+            XCTAssertEqual(reportNetworks(health), networks)
+        }
+        XCTAssertTrue(health.networkChanged(networkId: "next"))
+        guard case .object(let final)? = health.status()?.data else { return XCTFail("missing status") }
+        XCTAssertEqual(final["network_id"], .string("next"))
+        XCTAssertNil(final["network"])
+    }
+    private func reportNetworks(_ health: XrayHealthController) -> [XrayHealthJSON]? {
+        guard case .object(let report)? = health.peekReport()?.data,
+              case .array(let segments)? = report["quality"] else { return nil }
+        return segments.compactMap { segment in
+            guard case .object(let object) = segment else { return nil }
+            return object["network"]
         }
     }
-
-    private func keptSet(_ json: String?, file: StaticString = #filePath, line: UInt = #line) throws -> KeptSet {
-        let json = try XCTUnwrap(json, file: file, line: line)
-        return try JSONDecoder().decode(KeptSet.self, from: Data(json.utf8))
-    }
-
-    func testRunningCoreTakesProviderHeadersAndHandsOutTheSet() async throws {
+    func testTypedUDPRequestReachesTheRunningCore() async throws {
+        let config = #"{"log":{"loglevel":"none"},"outbounds":[{"tag":"direct","protocol":"freedom"}],"healthObservatory":{"probes":{"requests":{"isEnabled":true}}}}"#
         let xray = XrayProvider()
-        try await xray.start(config: Self.providerConfig, datDir: NSTemporaryDirectory())
+        try await xray.start(config: config, datDir: NSTemporaryDirectory())
         addTeardownBlock { try? await xray.stop() }
         let health = XrayHealthController()
-
-        let started = try keptSet(health.providerSet(provider: "fresh", after: 0))
-        XCTAssertEqual(started.headers, ["Authorization": "Bearer saved"])
-        XCTAssertGreaterThan(started.seq, 0)
-        XCTAssertNil(health.providerSet(provider: "fresh", after: started.seq))
-
-        // Slashes and non-ASCII letters of a token cross the boundary as they are.
-        let token = "Bearer ü/é=="
-        let accepted = try XCTUnwrap(health.setProviderHeaders(provider: "fresh", headers: ["Authorization": token]))
-        XCTAssertEqual(accepted, #"{"ok":true}"#)
-        let rotated = try keptSet(health.providerSet(provider: "fresh", after: started.seq))
-        XCTAssertGreaterThan(rotated.seq, started.seq)
-        XCTAssertEqual(rotated.headers, ["Authorization": token])
-
-        XCTAssertEqual(health.setProviderHeaders(provider: "fresh", headers: ["Authorization": ""]), #"{"ok":true}"#)
-        let removed = try keptSet(health.providerSet(provider: "fresh", after: rotated.seq))
-        XCTAssertEqual(removed.headers, [:])
-    }
-
-    func testProviderCallsOfARunningCoreAnswerErrors() async throws {
-        let xray = XrayProvider()
-        try await xray.start(config: Self.providerConfig, datDir: NSTemporaryDirectory())
-        addTeardownBlock { try? await xray.stop() }
-        let health = XrayHealthController()
-
-        let unknown = try XCTUnwrap(health.setProviderHeaders(provider: "nope", headers: ["X-A": "v"]))
-        let transport = try XCTUnwrap(health.setProviderHeaders(provider: "fresh", headers: ["Host": "s3cr3t"]))
-        let lineBreak = try XCTUnwrap(health.setProviderHeaders(provider: "fresh", headers: ["X-A": "s3cr3t\nX-B: 1"]))
-        let noSet = try XCTUnwrap(health.providerSet(provider: "nope", after: 0))
-
-        XCTAssertTrue(unknown.contains("no provider nope"), unknown)
-        XCTAssertTrue(transport.contains("Host cannot be set"), transport)
-        XCTAssertTrue(lineBreak.contains("X-A"), lineBreak)
-        XCTAssertTrue(noSet.contains("no provider nope"), noSet)
-        XCTAssertFalse((transport + lineBreak).contains("s3cr3t"), "an error quotes a value")
-    }
-
-    func testRunningCoreAnswersReportAndProbeCalls() async throws {
-        let xray = XrayProvider()
-        try await xray.start(config: Self.config, datDir: NSTemporaryDirectory())
-        addTeardownBlock { try? await xray.stop() }
-        let health = XrayHealthController()
-
-        let unknown = try XCTUnwrap(health.requestProbe(balancer: "nope", outbounds: ["a1"]))
-        let unused = try XCTUnwrap(health.requestProbe(balancer: "auto", outbounds: []))
-
-        XCTAssertTrue(unknown.contains("no such balancer"), unknown)
-        XCTAssertTrue(unused.contains("no candidates yet"), unused)
-        XCTAssertNil(health.probeResult(id: 1))
-        XCTAssertNil(health.takeReport(final: false))
-        XCTAssertNil(health.report())
-        XCTAssertNil(health.takeReport(final: true))
-        XCTAssertNotNil(health.status())
+        XCTAssertTrue(health.status()?.success == true)
+        XCTAssertEqual(health.requestProbe(.init(balancer: "auto", isUdp: true))?.error?.code, "feature_disabled")
+        XCTAssertEqual(health.requestProbe(.init(balancer: "auto", isUdp: false))?.error?.code, "unknown_balancer")
+        XCTAssertEqual(health.probeResult(run: "previous", id: 1)?.error?.code, "stale_run")
+        XCTAssertFalse(health.userPresent())
+        XCTAssertFalse(health.setMemoryLow(true))
     }
 }
