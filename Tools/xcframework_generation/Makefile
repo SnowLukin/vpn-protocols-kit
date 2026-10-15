@@ -1,8 +1,8 @@
 # VAR SETUP
 
+COMMA := ,
 export GOPRIVATE := github.com/StarProxima/*$(if $(GOPRIVATE),$(COMMA)$(GOPRIVATE))
 export GOFLAGS ?= -tags=http2legacy
-COMMA := ,
 
 MACOS_PLATFORM_NAME = macosx
 MACOS_DEPLOYMENT_TARGET = 12.0

@@ -56,3 +56,10 @@ func TestHealthCBridgeTypedUDPAndDisabledSignals(t *testing.T) {
 		t.Fatalf("status %+v", status)
 	}
 }
+
+func TestAdaptiveHeaderAvailableBeforeCoreStarts(t *testing.T) {
+	ptr := LibXrayHealthAdaptiveHeader()
+	if ptr == nil {
+		t.Fatal("missing adaptive header")
+	}
+}

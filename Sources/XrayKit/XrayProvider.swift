@@ -106,9 +106,7 @@ public actor XrayProvider: XrayProviding {
     }
 }
 
-/// Host calls of the health observatory of the running core. Every call
-/// answers false or nil when no core with a `healthObservatory` section runs,
-/// so the caller does not have to know whether the config enabled it.
+/// Results from health observatory commands, including errors when the core is stopped.
 public struct XrayHealthCommandError: Decodable, Equatable {
     public let code: String
     public let message: String
@@ -199,9 +197,15 @@ public struct XrayHealthEvents: Decodable {
     public let events: [XrayHealthEvent]
     public let dropped: UInt64
 }
+public struct XrayHealthAdaptiveHeader: Decodable {
+    public let name: String
+    public let value: String
+}
+
 public struct XrayHealthEmpty: Decodable {}
 
 public protocol XrayHealthControlling: Sendable {
+    func adaptiveHeader() -> XrayHealthResult<XrayHealthAdaptiveHeader>?
     func networkChanged(networkId: String) -> Bool
     func networkChangedWithLabels(networkId: String, labels: String) -> Bool
     func networkLost() -> Bool
@@ -221,8 +225,13 @@ public protocol XrayHealthControlling: Sendable {
     func exportProviderSet(provider: String, after: UInt64) -> XrayHealthResult<XrayHealthProviderSet>?
 }
 
+public extension XrayHealthControlling {
+    func adaptiveHeader() -> XrayHealthResult<XrayHealthAdaptiveHeader>? { nil }
+}
+
 public struct XrayHealthController: XrayHealthControlling {
     public init() {}
+    public func adaptiveHeader() -> XrayHealthResult<XrayHealthAdaptiveHeader>? { decodeHealth(LibXrayHealthAdaptiveHeader()) }
     public func networkChanged(networkId: String) -> Bool { LibXrayHealthNetworkChanged(networkId) != 0 }
     public func networkChangedWithLabels(networkId: String, labels: String) -> Bool { LibXrayHealthNetworkChangedWithLabels(networkId, labels) != 0 }
     public func networkLost() -> Bool { LibXrayHealthNetworkLost() != 0 }

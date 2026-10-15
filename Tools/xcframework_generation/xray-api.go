@@ -294,3 +294,8 @@ func LibXrayHealthExportProviderSet(provider *C.char, after uint64) *C.char {
 	}
 	return healthDecodedString(libxray.HealthExportProviderSet(C.GoString(provider), int64(after)))
 }
+
+//export LibXrayHealthAdaptiveHeader
+func LibXrayHealthAdaptiveHeader() *C.char {
+	return healthDecodedString(libxray.HealthAdaptiveHeader())
+}

@@ -3,6 +3,16 @@ import XCTest
 import XrayKit
 
 final class XrayHealthControllerTests: XCTestCase {
+    func testAdaptiveHeaderComesFromCoreBeforeStart() throws {
+        let result = try XCTUnwrap(XrayHealthController().adaptiveHeader())
+        XCTAssertTrue(result.success)
+        let header = try XCTUnwrap(result.data)
+        XCTAssertEqual(header.name, "Xray-Adaptive")
+        XCTAssertTrue(header.value.contains("xray=\""))
+        XCTAssertTrue(header.value.contains("api="))
+        XCTAssertTrue(header.value.contains("provider="))
+    }
+
     func testTypedProbeEncodingPreservesUDP() throws {
         let request = XrayHealthProbeRequest(balancer: "auto", outbounds: ["a"], isUdp: true)
         let object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any]
