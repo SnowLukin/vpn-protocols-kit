@@ -5,6 +5,8 @@
 # Run this script from Tools/xcframework_generation/ directory
 
 set -e  # Exit on any error
+export GOPRIVATE="github.com/StarProxima/*${GOPRIVATE:+,$GOPRIVATE}"
+export GOFLAGS="${GOFLAGS:--tags=http2legacy}"
 
 echo "🚀 Starting VPNProtocolsKit XCFramework build..."
 echo "📂 Working directory: $(pwd)"

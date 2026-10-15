@@ -41,6 +41,27 @@ Solution: Use of the same go runtime for both protocols.
 
 3. In your module use `import XrayKit` or `import WireGuardKit` depending on your needs
 
+## Private adaptive builds
+
+Go 1.27 or newer and authenticated Git access to the private adaptive repositories are required.
+The committed Go module pins `StarProxima/xray-core-adaptive` and `StarProxima/libxray-adaptive`
+by pseudo-version, including the uTLS replacement that Go does not inherit from dependencies.
+
+```bash
+export GOPRIVATE='github.com/StarProxima/*'
+cd Tools/xcframework_generation
+GOWORK=off go test -tags=http2legacy -ldflags=-checklinkname=0 ./...
+./build.sh
+```
+
+For local development use an uncommitted `go.work`, keeping `go.mod` portable:
+
+```bash
+go work init . /path/to/libXray /path/to/xray-core
+```
+
+Do not commit `go.work`, `go.work.sum`, absolute paths, or credentials.
+
 ## VpnFoundation Update Process
 
 Follow these steps to update VpnFoundation:

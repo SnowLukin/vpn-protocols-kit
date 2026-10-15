@@ -1,5 +1,9 @@
 # VAR SETUP
 
+export GOPRIVATE := github.com/StarProxima/*$(if $(GOPRIVATE),$(COMMA)$(GOPRIVATE))
+export GOFLAGS ?= -tags=http2legacy
+COMMA := ,
+
 MACOS_PLATFORM_NAME = macosx
 MACOS_DEPLOYMENT_TARGET = 12.0
 MACOS_ARCHS = x86_64 arm64
@@ -88,7 +92,7 @@ $(BUILDDIR)/libvpnfoundation-go-$(3)-$(1).a: export GOARCH := $(GOARCH_$(1))
 $(BUILDDIR)/libvpnfoundation-go-$(3)-$(1).a: $(GOROOT)/.prepared go.mod
 	@echo "🟨🟨🟨🟨🟨 building $(3) $(1) 🟨🟨🟨🟨🟨"
 	$(info 'target 🎯: $(3) $(1)')
-	go build -ldflags=-w -trimpath -v -o "$(BUILDDIR)/libvpnfoundation-go-$(3)-$(1).a" -buildmode c-archive
+	go build -ldflags="-w -checklinkname=0" -trimpath -v -o "$(BUILDDIR)/libvpnfoundation-go-$(3)-$(1).a" -buildmode c-archive
 	rm -f "$(BUILDDIR)/libvpnfoundation-go-$(1).h"
 endef
 
