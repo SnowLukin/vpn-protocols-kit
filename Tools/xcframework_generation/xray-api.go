@@ -287,6 +287,11 @@ func LibXrayHealthSetProviderHeaders(provider, headersJSON *C.char) *C.char {
 	return healthDecodedString(libxray.HealthSetProviderHeaders(C.GoString(provider), C.GoString(headersJSON)))
 }
 
+//export LibXrayHealthSetProviderURLs
+func LibXrayHealthSetProviderURLs(provider, urlsJSON *C.char) *C.char {
+	return healthDecodedString(libxray.HealthSetProviderURLs(C.GoString(provider), C.GoString(urlsJSON)))
+}
+
 //export LibXrayHealthExportProviderSet
 func LibXrayHealthExportProviderSet(provider *C.char, after uint64) *C.char {
 	if after > 1<<63-1 {

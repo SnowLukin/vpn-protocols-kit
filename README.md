@@ -62,6 +62,12 @@ go work init . /path/to/libXray /path/to/xray-core
 
 Do not commit `go.work`, `go.work.sum`, absolute paths, or credentials.
 
+Discovery updates use `XrayHealthController.setProviderURLs(provider:urls:)` with an ordered
+array of up to four complete provider URLs. The C bridge returns the decoded JSON
+`Result` envelope (the caller frees the returned string); Swift returns
+`XrayHealthResult<XrayHealthEmpty>`, including structured refusals such as
+`not_running`, `unknown_provider`, and `invalid_argument`.
+
 ## VpnFoundation Update Process
 
 Follow these steps to update VpnFoundation:

@@ -1,8 +1,24 @@
 import Foundation
 import XCTest
-import XrayKit
+@testable import XrayKit
 
 final class XrayHealthControllerTests: XCTestCase {
+    func testProviderURLsEncodesOrderedURLsAndDecodesResult() throws {
+        let urls = ["https://first.example/provider?q=1", "https://second.example/provider?q=1"]
+        let health = XrayHealthController(providerURLsCommand: { provider, json in
+            XCTAssertEqual(provider, "fresh")
+            XCTAssertEqual(try? JSONDecoder().decode([String].self, from: Data(json.utf8)), urls)
+            return #"{"success":false,"error":{"code":"unknown_provider","message":"unknown"}}"#
+        })
+        let result = try XCTUnwrap(health.setProviderURLs(provider: "fresh", urls: urls))
+        XCTAssertFalse(result.success)
+        XCTAssertEqual(result.error?.code, "unknown_provider")
+    }
+
+    func testProviderURLsMissingCoreReturnsStructuredResult() {
+        XCTAssertEqual(XrayHealthController().setProviderURLs(provider: "fresh", urls: ["https://api.example/provider"])?.error?.code, "not_running")
+    }
+
     func testAdaptiveHeaderComesFromCoreBeforeStart() throws {
         let result = try XCTUnwrap(XrayHealthController().adaptiveHeader())
         XCTAssertTrue(result.success)

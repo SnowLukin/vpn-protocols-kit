@@ -1,11 +1,11 @@
 github.com/StarProxima/amneziawg-go/v3 v3.1.20260829-0.20261009183831-0421ab3db604 h1:P809rxhqHzz+7qQrDUDply5D8YriXmzuAFiw2zJaI1w=
 github.com/StarProxima/amneziawg-go/v3 v3.1.20260829-0.20261009183831-0421ab3db604/go.mod h1:YoPc6qcOZqD7TXZ1xpedD8Sx3aSKsxN05ZqEFmXDNHk=
-github.com/StarProxima/libxray-adaptive v0.0.0-20261014113100-e8fb10f97ea5 h1:0ORlmuXY2zjoX+teWF3PQbB9kOJf18C0VveVpZ14Mrk=
-github.com/StarProxima/libxray-adaptive v0.0.0-20261014113100-e8fb10f97ea5/go.mod h1:yViFXSeCapOfZLsazihGEjJefu7ddmt9i64GE3p/vd8=
+github.com/StarProxima/libxray-adaptive v0.0.0-20261017181618-3358deb522c5 h1:dqaTjM2zWAkCTPfF5ITNlqVQmQaAk3ddIn4QIpD0xr8=
+github.com/StarProxima/libxray-adaptive v0.0.0-20261017181618-3358deb522c5/go.mod h1:X1ncz4uVVvtxiOgep2dTL43SczuELwqaDjutb8pF8mY=
 github.com/StarProxima/utls v1.8.3-0.20261014003643-b2e5ff8060be h1:+HFU7dTzK+LOVm6i3qrr2F52GULHWmORDFPiCtQm+40=
 github.com/StarProxima/utls v1.8.3-0.20261014003643-b2e5ff8060be/go.mod h1:rc/ctWeKlh9LSk5k90KlSPcwF7P6D31mn/9GI2NAfBI=
-github.com/StarProxima/xray-core-adaptive v0.0.0-20261014134140-c3610621f9ef h1:kTlRoIW9YiV/68M3pGOgghkn09wuOxgSrS7vQSQ22DI=
-github.com/StarProxima/xray-core-adaptive v0.0.0-20261014134140-c3610621f9ef/go.mod h1:7uQVxInYSSBVmxPJnKLZVqqjvIgPN8Qo5cY6Hky/sqE=
+github.com/StarProxima/xray-core-adaptive v0.0.0-20261017181505-411a97ce9e03 h1:TQ14okFUYCzmFKWuZDnKLUnav1jJE1KoPaT2AQfmgi8=
+github.com/StarProxima/xray-core-adaptive v0.0.0-20261017181505-411a97ce9e03/go.mod h1:7uQVxInYSSBVmxPJnKLZVqqjvIgPN8Qo5cY6Hky/sqE=
 github.com/amnezia-vpn/amneziawg-go v0.2.17 h1:lZHaBPoG67ozZybGGRDogw8Q+Yf2jyCXfWgUy7lpeXA=
 github.com/amnezia-vpn/amneziawg-go v0.2.17/go.mod h1:aMgOk9MuX0xI7b5TKAYp8pLM54RlXcOPzDvYw3YEO5A=
 github.com/apernet/quic-go v0.61.1-0.20260806010916-184d081eef3e h1:5mgtR5gwIgBKMiGI1QdXldZZ+SNor06Nbu1wCBulQBg=

@@ -18,7 +18,7 @@ func decodeHealth(t *testing.T, encoded string) health.Result[json.RawMessage] {
 	return result
 }
 func TestHealthCBridgeSharedResult(t *testing.T) {
-	for _, encoded := range []string{libxray.HealthStatus(), libxray.HealthPeekReport(), libxray.HealthTakeReport(true), libxray.HealthRequestProbe(`{"balancer":"auto","outbounds":[],"isUdp":true}`), libxray.HealthProbeResult("previous-run", 1), libxray.HealthExportProviderSet("fresh", 0)} {
+	for _, encoded := range []string{libxray.HealthStatus(), libxray.HealthPeekReport(), libxray.HealthTakeReport(true), libxray.HealthRequestProbe(`{"balancer":"auto","outbounds":[],"isUdp":true}`), libxray.HealthProbeResult("previous-run", 1), libxray.HealthExportProviderSet("fresh", 0), libxray.HealthSetProviderURLs("fresh", `["https://api.example/provider"]`)} {
 		r := decodeHealth(t, encoded)
 		if r.Success || r.Error == nil || r.Error.Code != "not_running" {
 			t.Fatalf("unexpected Result %+v", r)

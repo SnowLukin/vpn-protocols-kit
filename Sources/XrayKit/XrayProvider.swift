@@ -222,6 +222,7 @@ public protocol XrayHealthControlling: Sendable {
     func requestProbe(_ request: XrayHealthProbeRequest) -> XrayHealthResult<XrayHealthProbeTicket>?
     func probeResult(run: String, id: UInt64) -> XrayHealthResult<XrayHealthProbeResult>?
     func setProviderHeaders(provider: String, headers: [String: String]) -> XrayHealthResult<XrayHealthEmpty>?
+    func setProviderURLs(provider: String, urls: [String]) -> XrayHealthResult<XrayHealthEmpty>?
     func exportProviderSet(provider: String, after: UInt64) -> XrayHealthResult<XrayHealthProviderSet>?
 }
 
@@ -230,7 +231,18 @@ public extension XrayHealthControlling {
 }
 
 public struct XrayHealthController: XrayHealthControlling {
-    public init() {}
+    private let providerURLsCommand: @Sendable (String, String) -> String?
+    public init() {
+        self.providerURLsCommand = { provider, json in takeGoString(LibXrayHealthSetProviderURLs(provider, json)) }
+    }
+    init(providerURLsCommand: @escaping @Sendable (String, String) -> String?) {
+        self.providerURLsCommand = providerURLsCommand
+    }
+    public func setProviderURLs(provider: String, urls: [String]) -> XrayHealthResult<XrayHealthEmpty>? {
+        guard let bytes = try? JSONEncoder().encode(urls),
+              let response = providerURLsCommand(provider, String(decoding: bytes, as: UTF8.self)) else { return nil }
+        return try? JSONDecoder().decode(XrayHealthResult<XrayHealthEmpty>.self, from: Data(response.utf8))
+    }
     public func adaptiveHeader() -> XrayHealthResult<XrayHealthAdaptiveHeader>? { decodeHealth(LibXrayHealthAdaptiveHeader()) }
     public func networkChanged(networkId: String) -> Bool { LibXrayHealthNetworkChanged(networkId) != 0 }
     public func networkChangedWithLabels(networkId: String, labels: String) -> Bool { LibXrayHealthNetworkChangedWithLabels(networkId, labels) != 0 }

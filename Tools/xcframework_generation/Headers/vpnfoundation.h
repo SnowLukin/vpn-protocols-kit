@@ -42,6 +42,7 @@ extern char *LibXrayHealthTakeReport(int final);
 extern char *LibXrayHealthPeekReport(void);
 extern char *LibXrayHealthRequestProbe(const char *requestJSON);
 extern char *LibXrayHealthProbeResult(const char *run, uint64_t id);
+extern char *LibXrayHealthSetProviderURLs(const char *provider, const char *urlsJSON);
 extern char *LibXrayHealthSetProviderHeaders(const char *provider, const char *headersJSON);
 extern char *LibXrayHealthExportProviderSet(const char *provider, uint64_t after);
 
