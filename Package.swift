@@ -18,7 +18,8 @@ let package = Package(
     targets: [
         .target(
             name: "XrayKit",
-            dependencies: ["VpnFoundation"]
+            dependencies: ["VpnFoundation"],
+            linkerSettings: [.linkedLibrary("resolv")]
         ),
         .target(
             name: "WireGuardKit",
