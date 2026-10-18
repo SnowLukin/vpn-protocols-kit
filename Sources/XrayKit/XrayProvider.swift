@@ -223,20 +223,34 @@ public protocol XrayHealthControlling: Sendable {
     func probeResult(run: String, id: UInt64) -> XrayHealthResult<XrayHealthProbeResult>?
     func setProviderHeaders(provider: String, headers: [String: String]) -> XrayHealthResult<XrayHealthEmpty>?
     func setProviderURLs(provider: String, urls: [String]) -> XrayHealthResult<XrayHealthEmpty>?
+    /// Raw evidence for a separate local trace log. Never send to analytics.
+    func exportTrace(after: UInt64) -> XrayHealthResult<XrayHealthJSON>?
     func exportProviderSet(provider: String, after: UInt64) -> XrayHealthResult<XrayHealthProviderSet>?
 }
 
 public extension XrayHealthControlling {
     func adaptiveHeader() -> XrayHealthResult<XrayHealthAdaptiveHeader>? { nil }
+    func exportTrace(after: UInt64) -> XrayHealthResult<XrayHealthJSON>? { nil }
 }
 
 public struct XrayHealthController: XrayHealthControlling {
+    private let traceCommand: @Sendable (UInt64) -> String?
     private let providerURLsCommand: @Sendable (String, String) -> String?
     public init() {
+        self.traceCommand = { after in takeGoString(LibXrayHealthExportTrace(after)) }
         self.providerURLsCommand = { provider, json in takeGoString(LibXrayHealthSetProviderURLs(provider, json)) }
     }
     init(providerURLsCommand: @escaping @Sendable (String, String) -> String?) {
+        self.traceCommand = { after in takeGoString(LibXrayHealthExportTrace(after)) }
         self.providerURLsCommand = providerURLsCommand
+    }
+    init(traceCommand: @escaping @Sendable (UInt64) -> String?) {
+        self.traceCommand = traceCommand
+        self.providerURLsCommand = { provider, json in takeGoString(LibXrayHealthSetProviderURLs(provider, json)) }
+    }
+    public func exportTrace(after: UInt64) -> XrayHealthResult<XrayHealthJSON>? {
+        guard let response = traceCommand(after) else { return nil }
+        return try? JSONDecoder().decode(XrayHealthResult<XrayHealthJSON>.self, from: Data(response.utf8))
     }
     public func setProviderURLs(provider: String, urls: [String]) -> XrayHealthResult<XrayHealthEmpty>? {
         guard let bytes = try? JSONEncoder().encode(urls),

@@ -3,6 +3,37 @@ import XCTest
 @testable import XrayKit
 
 final class XrayHealthControllerTests: XCTestCase {
+    func testTraceExportPreservesCursorAndPayload() throws {
+        let health = XrayHealthController(traceCommand: { after in
+            XCTAssertEqual(after, 42)
+            return #"{"success":true,"run":"r","data":{"started":123,"seq":44,"dropped":2,"records":[{"seq":44,"kind":"event"}]}}"#
+        })
+        let result = try XCTUnwrap(health.exportTrace(after: 42))
+        XCTAssertTrue(result.success)
+        XCTAssertEqual(result.run, "r")
+        guard case .object(let payload)? = result.data else { return XCTFail("missing trace payload") }
+        XCTAssertEqual(payload["seq"], .number(44))
+        XCTAssertEqual(payload["dropped"], .number(2))
+        XCTAssertEqual(payload["records"], .array([.object(["seq": .number(44), "kind": .string("event")])]))
+    }
+    func testTraceExportStopped() {
+        let health = XrayHealthController()
+        XCTAssertEqual(health.exportTrace(after: 0)?.error?.code, "not_running")
+    }
+
+    func testTraceExportReachesRunningCore() async throws {
+        let xray = XrayProvider()
+        try await xray.start(config: #"{"log":{"loglevel":"none"},"outbounds":[{"tag":"direct","protocol":"freedom"}],"healthObservatory":{"telemetry":{"trace":{}}}}"#, datDir: NSTemporaryDirectory())
+        addTeardownBlock { try? await xray.stop() }
+        let health = XrayHealthController()
+        let result = try XCTUnwrap(health.exportTrace(after: 0))
+        XCTAssertTrue(result.success)
+        guard case .object(let payload)? = result.data else { return XCTFail("missing trace payload") }
+        XCTAssertNotNil(payload["started"])
+        XCTAssertNotNil(payload["seq"])
+        XCTAssertNotNil(payload["records"])
+        XCTAssertEqual(health.exportTrace(after: UInt64.max)?.error?.code, "invalid_argument")
+    }
     func testProviderURLsEncodesOrderedURLsAndDecodesResult() throws {
         let urls = ["https://first.example/provider?q=1", "https://second.example/provider?q=1"]
         let health = XrayHealthController(providerURLsCommand: { provider, json in

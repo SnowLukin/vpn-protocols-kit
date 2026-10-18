@@ -68,6 +68,15 @@ array of up to four complete provider URLs. The C bridge returns the decoded JSO
 `XrayHealthResult<XrayHealthEmpty>`, including structured refusals such as
 `not_running`, `unknown_provider`, and `invalid_argument`.
 
+Local evidence traces use `XrayHealthController.exportTrace(after:)`, returning
+`XrayHealthResult<XrayHealthJSON>`. The C equivalent is
+`LibXrayHealthExportTrace(uint64_t after)` and returns an owned decoded JSON string.
+Append `data.records` to the separate local `xray-trace` JSONL source, retain `data.seq`,
+and reset the cursor when `data.started` changes. An increase in `data.dropped` marks
+lost records. Enable collection with `healthObservatory.telemetry.trace: {}`; connection
+records can be disabled with `trace.connections.isEnabled: false`. Trace records belong
+only in local diagnostics, never in analytics.
+
 ## VpnFoundation Update Process
 
 Follow these steps to update VpnFoundation:

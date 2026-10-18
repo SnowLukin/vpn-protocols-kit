@@ -304,3 +304,15 @@ func LibXrayHealthExportProviderSet(provider *C.char, after uint64) *C.char {
 func LibXrayHealthAdaptiveHeader() *C.char {
 	return healthDecodedString(libxray.HealthAdaptiveHeader())
 }
+
+//export LibXrayHealthExportTrace
+func LibXrayHealthExportTrace(after uint64) *C.char {
+	return C.CString(string(healthExportTrace(after)))
+}
+
+func healthExportTrace(after uint64) []byte {
+	if after > 1<<63-1 {
+		return health.MarshalResult[any](health.Current(), nil, health.NewCommandError("invalid_argument", "trace sequence is out of range"))
+	}
+	return healthDecodedBytes(libxray.HealthExportTrace(int64(after)))
+}

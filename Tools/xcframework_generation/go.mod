@@ -62,9 +62,9 @@ require (
 	lukechampine.com/blake3 v1.4.1 // indirect
 )
 
-replace github.com/xtls/libxray => github.com/StarProxima/libxray-adaptive v0.0.0-20261017181618-3358deb522c5
+replace github.com/xtls/libxray => github.com/StarProxima/libxray-adaptive v0.0.0-20261018184347-1afb9b222baf
 
-replace github.com/xtls/xray-core => github.com/StarProxima/xray-core-adaptive v0.0.0-20261017181505-411a97ce9e03
+replace github.com/xtls/xray-core => github.com/StarProxima/xray-core-adaptive v0.0.0-20261018184303-e44d1ec31352
 
 replace github.com/amnezia-vpn/amneziawg-go/v3 => github.com/StarProxima/amneziawg-go/v3 v3.1.20260829-0.20261009183831-0421ab3db604
 

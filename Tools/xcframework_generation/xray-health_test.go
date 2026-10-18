@@ -63,3 +63,58 @@ func TestAdaptiveHeaderAvailableBeforeCoreStarts(t *testing.T) {
 		t.Fatal("missing adaptive header")
 	}
 }
+
+func TestHealthTraceCBridge(t *testing.T) {
+	for _, tt := range []struct {
+		after uint64
+		code  string
+	}{{0, "not_running"}, {^uint64(0), "not_running"}} {
+		var result health.Result[json.RawMessage]
+		raw := healthExportTrace(tt.after)
+		if err := json.Unmarshal(raw, &result); err != nil {
+			t.Fatal(err)
+		}
+		if result.Success || result.Error == nil || result.Error.Code != tt.code {
+			t.Fatalf("after %d: %s", tt.after, raw)
+		}
+	}
+	if LibXrayHealthExportTrace(0) == nil {
+		t.Fatal("missing C trace response")
+	}
+}
+
+func TestHealthTraceCBridgeRunningCore(t *testing.T) {
+	config := `{"log":{"loglevel":"none"},"outbounds":[{"tag":"direct","protocol":"freedom"}],"healthObservatory":{"telemetry":{"trace":{}}}}`
+	request, _ := json.Marshal(libxray.RunXrayFromJSONRequest{DatDir: t.TempDir(), ConfigJSON: config})
+	var start struct {
+		Success bool `json:"success"`
+	}
+	raw, _ := base64.StdEncoding.DecodeString(libxray.RunXrayFromJSON(base64.StdEncoding.EncodeToString(request)))
+	if json.Unmarshal(raw, &start) != nil || !start.Success {
+		t.Fatal(string(raw))
+	}
+	defer libxray.StopXray()
+	if !libxray.HealthNetworkChanged("trace-test") {
+		t.Fatal("network signal rejected")
+	}
+	var result health.Result[health.TraceData]
+	raw = healthExportTrace(0)
+	if err := json.Unmarshal(raw, &result); err != nil {
+		t.Fatal(err)
+	}
+	if !result.Success || result.Data.Started.IsZero() || !json.Valid(result.Data.Records) {
+		t.Fatalf("trace response: %s", raw)
+	}
+	if result.Data.Seq == 0 {
+		t.Fatalf("network event missing: %s", raw)
+	}
+	cursor := result.Data.Seq
+	raw = healthExportTrace(cursor)
+	if json.Unmarshal(raw, &result) != nil || !result.Success || string(result.Data.Records) != "[]" {
+		t.Fatalf("cursor response: %s", raw)
+	}
+	raw = healthExportTrace(^uint64(0))
+	if json.Unmarshal(raw, &result) != nil || result.Error == nil || result.Error.Code != "invalid_argument" {
+		t.Fatalf("range response: %s", raw)
+	}
+}
