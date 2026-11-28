@@ -18,7 +18,7 @@ public struct Socks5SessionTypes: OptionSet, Sendable {
 
 /// Whether hev lets new sessions in.
 public enum Socks5Admission: Int32, Sendable {
-    /// New sessions are limited only by the caps.
+    /// New sessions are limited only by `misc.max-session-count`.
     case open = 0
     /// No growth: a new session only takes the place of a silent one of the same kind.
     case hold = 1
@@ -99,26 +99,25 @@ public struct Socks5SessionStats: Sendable, Equatable {
     public let udpQueuedFrames: Int
     public let admissionUdp: Socks5Admission?
     public let admissionTcp: Socks5Admission?
-    /// Caps in effect, 0 for none.
-    public let udpCap: Int
-    public let tcpCap: Int
     /// Last memory probe result, nil before the first probe of this start.
     public let lastProbeKb: Int?
     public let udpCreated: Int
     public let tcpCreated: Int
-    /// Silent sessions closed to make room for a new one.
+    /// Silent sessions closed to make room for a new one, at
+    /// `misc.max-session-count` or in `.hold`.
     public let udpEvicted: Int
     public let tcpEvicted: Int
-    /// New sessions refused by a cap or by admission.
+    /// New sessions refused by `.closed` admission.
     public let udpRefused: Int
     public let tcpRefused: Int
-    /// Part of the refused ones turned away for lack of memory, not by a cap.
+    /// Same as the refused ones: only admission refuses now.
     public let udpRefusedByAdmission: Int
     public let tcpRefusedByAdmission: Int
     /// Sessions closed by `relieve`.
     public let udpRelieved: Int
     public let tcpRelieved: Int
-    /// Datagrams dropped because a UDP queue was full.
+    /// Datagrams dropped because a UDP queue was full or the buffer budget
+    /// was used up.
     public let udpQueueDropped: Int
     /// Time the memory probe has kept `.hold` and `.closed`.
     public let probeHoldMs: Int
@@ -133,6 +132,16 @@ public struct Socks5SessionStats: Sendable, Equatable {
     public let dnsRefused: Int
     /// Part of `dnsRefused` that started as an ordinary UDP session.
     public let dnsOverflow: Int
+    /// `misc.max-session-count`, 0 for none.
+    public let maxSessionCount: Int
+    /// Sessions kept by `misc.evict-protect-idle` the last time room was made.
+    public let protectedLive: Int
+    /// `misc.max-buffer-size` (0: unlimited) and the bytes charged to it.
+    public let bufferLimit: Int
+    public let bufferUsed: Int
+    /// Sessions closed because they held buffers without progress while the
+    /// budget was overcommitted.
+    public let bufferReclaimed: Int
 
     init(_ s: HevSocks5TunnelSessionStats) {
         udpLive = Int(s.udp_live)
@@ -141,8 +150,6 @@ public struct Socks5SessionStats: Sendable, Equatable {
         udpQueuedFrames = Int(s.udp_queued_frames)
         admissionUdp = Socks5Admission(rawValue: s.admission_udp)
         admissionTcp = Socks5Admission(rawValue: s.admission_tcp)
-        udpCap = Int(s.udp_cap)
-        tcpCap = Int(s.tcp_cap)
         lastProbeKb = s.last_probe_kb < 0 ? nil : Int(s.last_probe_kb)
         udpCreated = Int(clamping: s.udp_created)
         tcpCreated = Int(clamping: s.tcp_created)
@@ -163,5 +170,10 @@ public struct Socks5SessionStats: Sendable, Equatable {
         dnsEvicted = Int(clamping: s.dns_evicted)
         dnsRefused = Int(clamping: s.dns_refused)
         dnsOverflow = Int(clamping: s.dns_overflow)
+        maxSessionCount = Int(s.max_session_count)
+        protectedLive = Int(s.protected_live)
+        bufferLimit = Int(clamping: s.buffer_limit)
+        bufferUsed = Int(clamping: s.buffer_used)
+        bufferReclaimed = Int(clamping: s.buffer_reclaimed)
     }
 }
