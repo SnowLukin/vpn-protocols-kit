@@ -38,16 +38,16 @@ let package = Package(
             dependencies: ["Tun2SocksKit"]
         ),
         // Remote usage
-       .binaryTarget(
-          name: "VpnFoundation",
-          url: "https://github.com/SnowLukin/vpn-protocols-kit/releases/download/2.5.1/VpnFoundation.xcframework.zip",
-          checksum: "36bb450af905ae26b488672472ffd1a4eafef7371e7f34d8b116d8054abf7b30"
-       )
+//       .binaryTarget(
+//          name: "VpnFoundation",
+//          url: "https://github.com/SnowLukin/vpn-protocols-kit/releases/download/2.5.1/VpnFoundation.xcframework.zip",
+//          checksum: "36bb450af905ae26b488672472ffd1a4eafef7371e7f34d8b116d8054abf7b30"
+//       )
 
         // Local usage
-        // .binaryTarget(
-        //     name: "VpnFoundation",
-        //     path: "Tools/xcframework_generation/.build/VpnFoundation.xcframework"
-        // ),
+        .binaryTarget(
+            name: "VpnFoundation",
+            path: "Tools/xcframework_generation/.build/VpnFoundation.xcframework"
+        ),
     ]
 )
