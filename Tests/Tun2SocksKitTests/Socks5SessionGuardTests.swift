@@ -14,8 +14,8 @@ final class Socks5SessionGuardTests: XCTestCase {
       udp: 'udp'
     misc:
       log-level: error
-      udp-max-sessions: 64
-      tcp-max-sessions: 80
+      max-session-count: 128
+      max-buffer-size: 4194304
       dns-priority-sessions: 16
       dns-priority-addresses: '1.1.1.1'
     """
@@ -42,14 +42,14 @@ final class Socks5SessionGuardTests: XCTestCase {
         XCTAssertFalse(relieved)
     }
 
-    func testRunningTunnelReportsCapsFromConfigAndRelieves() async throws {
+    func testRunningTunnelReportsLimitsFromConfigAndRelieves() async throws {
         try await provider.start(with: .string(content: Self.guardedConfig)) { _ in }
         try await Task.sleep(nanoseconds: 300_000_000)
 
         let runningStats = await provider.sessionStats()
         let stats = try XCTUnwrap(runningStats)
-        XCTAssertEqual(stats.udpCap, 64)
-        XCTAssertEqual(stats.tcpCap, 80)
+        XCTAssertEqual(stats.maxSessionCount, 128)
+        XCTAssertEqual(stats.bufferLimit, 4_194_304)
         XCTAssertEqual(stats.admissionUdp, .open)
         XCTAssertEqual(stats.admissionTcp, .open)
         XCTAssertNil(stats.lastProbeKb)
@@ -94,8 +94,8 @@ final class Socks5SessionGuardTests: XCTestCase {
         raw.udp_queued_frames = 4
         raw.admission_udp = 1
         raw.admission_tcp = 2
-        raw.udp_cap = 5
-        raw.tcp_cap = 6
+        raw.max_session_count = 5
+        raw.protected_live = 6
         raw.last_probe_kb = 7
         raw.udp_created = 8
         raw.tcp_created = 9
@@ -116,20 +116,24 @@ final class Socks5SessionGuardTests: XCTestCase {
         raw.dns_evicted = 24
         raw.dns_refused = 25
         raw.dns_overflow = 26
+        raw.buffer_limit = 27
+        raw.buffer_used = 28
+        raw.buffer_reclaimed = 29
 
         let stats = Socks5SessionStats(raw)
 
         XCTAssertEqual(
             [
                 stats.udpLive, stats.tcpLive, stats.dying, stats.udpQueuedFrames,
-                stats.udpCap, stats.tcpCap, stats.lastProbeKb ?? -1,
+                stats.maxSessionCount, stats.protectedLive, stats.lastProbeKb ?? -1,
                 stats.udpCreated, stats.tcpCreated, stats.udpEvicted, stats.tcpEvicted,
                 stats.udpRefused, stats.tcpRefused, stats.udpRelieved, stats.tcpRelieved,
                 stats.udpRefusedByAdmission, stats.tcpRefusedByAdmission, stats.udpQueueDropped,
                 stats.probeHoldMs, stats.probeClosedMs,
                 stats.dnsLive, stats.dnsCap, stats.dnsCreated, stats.dnsEvicted, stats.dnsRefused, stats.dnsOverflow,
+                stats.bufferLimit, stats.bufferUsed, stats.bufferReclaimed,
             ],
-            Array(1...26)
+            Array(1...29)
         )
         XCTAssertEqual(stats.admissionUdp, .hold)
         XCTAssertEqual(stats.admissionTcp, .closed)
