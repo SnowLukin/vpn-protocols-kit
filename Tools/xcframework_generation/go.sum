@@ -1,11 +1,11 @@
-github.com/SnowLukin/amnezia-xray-core v1.260724.1-0.20261104085729-10695c0f6cde h1:GZrvfIWT2eCQmIh59h5icefgbXjRXmETWYcldz2gTV8=
-github.com/SnowLukin/amnezia-xray-core v1.260724.1-0.20261104085729-10695c0f6cde/go.mod h1:3z2e05kEk+Ftif4Fx0UnYrzTfkP21pVQLdixXqpu2Q4=
-github.com/SnowLukin/libXray v1.260909.1-0.20261104115152-5d4815ed89e8 h1:s00Aa3bScJong8UUBnRor0YZr3KTTG23JS8fUMRCi7s=
-github.com/SnowLukin/libXray v1.260909.1-0.20261104115152-5d4815ed89e8/go.mod h1:z79gnDsuQyBrV9EWwQf3Al6Gli1VxOijnjmb6vSPZi0=
+github.com/SnowLukin/amnezia-xray-core v1.260724.1-0.20261129214552-272cbbaa747f h1:3avTNd3zeZI3JKPwidh7nlDT4sPCU5sAPN5xBmjeutM=
+github.com/SnowLukin/amnezia-xray-core v1.260724.1-0.20261129214552-272cbbaa747f/go.mod h1:u5inUPwaDNyPkk844Asgs5cuuXFTt5enX1eRBLUXhPU=
+github.com/SnowLukin/libXray v1.260909.1-0.20261129215708-9e2f5c4c8feb h1:pT0oWj3AS1+UjBx8lTciOJ7lx0s2t+KFL4dlLOaWFTk=
+github.com/SnowLukin/libXray v1.260909.1-0.20261129215708-9e2f5c4c8feb/go.mod h1:xOagBZjLXVPNHd+7Jdv/G7LEnfJIqfdmwgh+x+csobc=
 github.com/amnezia-vpn/amneziawg-go v0.2.17 h1:lZHaBPoG67ozZybGGRDogw8Q+Yf2jyCXfWgUy7lpeXA=
 github.com/amnezia-vpn/amneziawg-go v0.2.17/go.mod h1:aMgOk9MuX0xI7b5TKAYp8pLM54RlXcOPzDvYw3YEO5A=
-github.com/amnezia-vpn/amneziawg-go/v3 v3.1.20260828 h1:D8d8gGvwXcTxUIsE4z6F6vjy4/VZddu95vMNtOygh1c=
-github.com/amnezia-vpn/amneziawg-go/v3 v3.1.20260828/go.mod h1:YoPc6qcOZqD7TXZ1xpedD8Sx3aSKsxN05ZqEFmXDNHk=
+github.com/amnezia-vpn/amneziawg-go/v3 v3.1.20261116 h1:/LZYudfChLgd1qmfKR9gaNg1z4xBW9hyS+Ij0MJNVzo=
+github.com/amnezia-vpn/amneziawg-go/v3 v3.1.20261116/go.mod h1:YoPc6qcOZqD7TXZ1xpedD8Sx3aSKsxN05ZqEFmXDNHk=
 github.com/andybalholm/brotli v1.2.7 h1:UgafRPGMam5ySHfRkhthMqOFA6IFoeF3D7mWIDLjG5A=
 github.com/andybalholm/brotli v1.2.7/go.mod h1:rzTDkvFWvIrjDXZHkuS16NPggd91W3kUSvPlQ1pLaKY=
 github.com/apernet/quic-go v0.63.1-0.20261004180939-a10df75c260c h1:cxK8qTA0YCsj68A7zLYDCfPgMTOyt3ePkHh+oXEmYU0=
