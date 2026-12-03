@@ -19,9 +19,9 @@ type Manager struct {
 	markerPath string
 	handler    *Handler
 	failure    *State
-	// One mask outlives handlers: servers of the started config stay visible.
-	mask    *logmask.Mask
-	maskKey string
+	// One mask outlives handlers and key changes: servers of the started
+	// config stay visible.
+	mask *logmask.Mask
 }
 
 func (m *Manager) Register() error {
@@ -52,10 +52,7 @@ func (m *Manager) Configure(config *Config) error {
 	if !filepath.IsAbs(copy.Directory) || len(copy.ConnectionID) > 128 || err != nil {
 		return errors.New("invalid_log_history_config")
 	}
-	if m.mask == nil || m.maskKey != copy.MaskKey {
-		m.mask = logmask.New(key)
-		m.maskKey = copy.MaskKey
-	}
+	m.currentMask().SetKey(key)
 	m.mask.SetAPIOrigins(copy.APIOrigins)
 	m.config = &copy
 	m.markerPath = filepath.Join(copy.Directory, "xray-core.log")
