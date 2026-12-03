@@ -1,7 +1,7 @@
 github.com/SnowLukin/amnezia-xray-core v1.260724.1-0.20261129214552-272cbbaa747f h1:3avTNd3zeZI3JKPwidh7nlDT4sPCU5sAPN5xBmjeutM=
 github.com/SnowLukin/amnezia-xray-core v1.260724.1-0.20261129214552-272cbbaa747f/go.mod h1:u5inUPwaDNyPkk844Asgs5cuuXFTt5enX1eRBLUXhPU=
-github.com/SnowLukin/libXray v1.260909.1-0.20261203195735-efb2e4e04dc7 h1:qbLNZMFLmU7OH1pjDu7Mwko73CfnxLEqEGXQo2UmLwY=
-github.com/SnowLukin/libXray v1.260909.1-0.20261203195735-efb2e4e04dc7/go.mod h1:OQJwppLzLdUjXblDFHqsjBEoF6tZuW/R6tP1VbGqavk=
+github.com/SnowLukin/libXray v1.260909.1-0.20261203200302-949939ee10f5 h1:7k7b++98bcCExhmMQxQKFG4d6sO7ORAN3if1wbOTil0=
+github.com/SnowLukin/libXray v1.260909.1-0.20261203200302-949939ee10f5/go.mod h1:OQJwppLzLdUjXblDFHqsjBEoF6tZuW/R6tP1VbGqavk=
 github.com/amnezia-vpn/amneziawg-go v0.2.17 h1:lZHaBPoG67ozZybGGRDogw8Q+Yf2jyCXfWgUy7lpeXA=
 github.com/amnezia-vpn/amneziawg-go v0.2.17/go.mod h1:aMgOk9MuX0xI7b5TKAYp8pLM54RlXcOPzDvYw3YEO5A=
 github.com/amnezia-vpn/amneziawg-go/v3 v3.1.20261116 h1:/LZYudfChLgd1qmfKR9gaNg1z4xBW9hyS+Ij0MJNVzo=
