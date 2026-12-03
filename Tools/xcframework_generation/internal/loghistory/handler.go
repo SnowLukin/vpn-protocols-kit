@@ -77,6 +77,11 @@ func (h *Handler) Handle(message commonlog.Message) {
 	default:
 		event.Message = message.String()
 	}
+	// The same limit encode applies: an oversized event becomes a short
+	// record with its own time and level, not a queue overflow.
+	if int64(len(event.Message)) > min(h.config.Policy.MaxSegmentBytes, pendingLimit(h.config.Policy)) {
+		event.Message = omittedEvent
+	}
 	size := h.overhead + int64(len(event.Message))
 	h.mu.Lock()
 	defer h.mu.Unlock()

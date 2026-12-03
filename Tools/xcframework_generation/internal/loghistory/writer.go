@@ -45,6 +45,8 @@ type Config struct {
 	APIOrigins []string `json:"apiOrigins,omitempty"`
 }
 
+const omittedEvent = "<message omitted: exceeds log event budget>"
+
 type Event struct {
 	Timestamp time.Time
 	Level     string
@@ -247,7 +249,7 @@ func encode(config Config, event Event) ([]byte, error) {
 		event.Timestamp = time.Now()
 	}
 	if int64(len(event.Message)) > min(config.Policy.MaxSegmentBytes, pendingLimit(config.Policy)) {
-		event.Message = "<message omitted: exceeds log event budget>"
+		event.Message = omittedEvent
 	}
 	record := envelope{Version: 1, Timestamp: event.Timestamp.UTC().Truncate(time.Microsecond), Source: "xray", Level: event.Level, ConnectionID: connectionID(config.ConnectionID), Kind: event.Kind, Message: event.Message}
 	data, err := json.Marshal(record)
