@@ -1,7 +1,7 @@
 github.com/SnowLukin/amnezia-xray-core v1.260724.1-0.20261129214552-272cbbaa747f h1:3avTNd3zeZI3JKPwidh7nlDT4sPCU5sAPN5xBmjeutM=
 github.com/SnowLukin/amnezia-xray-core v1.260724.1-0.20261129214552-272cbbaa747f/go.mod h1:u5inUPwaDNyPkk844Asgs5cuuXFTt5enX1eRBLUXhPU=
-github.com/SnowLukin/libXray v1.260909.1-0.20261129215708-9e2f5c4c8feb h1:pT0oWj3AS1+UjBx8lTciOJ7lx0s2t+KFL4dlLOaWFTk=
-github.com/SnowLukin/libXray v1.260909.1-0.20261129215708-9e2f5c4c8feb/go.mod h1:xOagBZjLXVPNHd+7Jdv/G7LEnfJIqfdmwgh+x+csobc=
+github.com/SnowLukin/libXray v1.260909.1-0.20261203193302-f0cfc0286722 h1:HjDa6tYN5MtBrbSaxJexusZgDFIQ0fSVdzoSArPy1OQ=
+github.com/SnowLukin/libXray v1.260909.1-0.20261203193302-f0cfc0286722/go.mod h1:OQJwppLzLdUjXblDFHqsjBEoF6tZuW/R6tP1VbGqavk=
 github.com/amnezia-vpn/amneziawg-go v0.2.17 h1:lZHaBPoG67ozZybGGRDogw8Q+Yf2jyCXfWgUy7lpeXA=
 github.com/amnezia-vpn/amneziawg-go v0.2.17/go.mod h1:aMgOk9MuX0xI7b5TKAYp8pLM54RlXcOPzDvYw3YEO5A=
 github.com/amnezia-vpn/amneziawg-go/v3 v3.1.20261116 h1:/LZYudfChLgd1qmfKR9gaNg1z4xBW9hyS+Ij0MJNVzo=
@@ -14,6 +14,8 @@ github.com/chzyer/logex v1.1.10/go.mod h1:+Ywpsq7O8HXn0nuIou7OrIPyXbp3wmkHB+jjWR
 github.com/chzyer/readline v0.0.0-20180603132655-2972be24d48e/go.mod h1:nSuG5e5PlCu98SY8svDHJxuZscDgtXS6KTTbou5AhLI=
 github.com/chzyer/test v0.0.0-20180213035817-a1ea475d72b1/go.mod h1:Q3SI9o4m/ZMnBNeIyt5eFwwo7qiLfzFZmjNmxjkiQlU=
 github.com/creack/pty v1.1.9/go.mod h1:oKZEueFk5CKHvIhNR5MUki03XCEU+Q6VDXinZuGJ33E=
+github.com/dlclark/regexp2 v1.12.0 h1:0j4c5qQmnC6XOWNjP3PIXURXN2gWx76rd3KvgdPkCz8=
+github.com/dlclark/regexp2 v1.12.0/go.mod h1:DHkYz0B9wPfa6wondMfaivmHpzrQ3v9q8cnmRbL6yW8=
 github.com/ghodss/yaml v1.0.1-0.20220118164431-d8423dcdf344 h1:Arcl6UOIS/kgO2nW3A65HN+7CMjSDP/gofXL4CZt1V4=
 github.com/ghodss/yaml v1.0.1-0.20220118164431-d8423dcdf344/go.mod h1:GIjDIg/heH5DOkXY3YJ/wNhfHsQHoXGjl8G8amsYQ1I=
 github.com/golang/mock v1.7.0-rc.1 h1:YojYx61/OLFsiv6Rw1Z96LpldJIy31o+UHmwAUMJ6/U=

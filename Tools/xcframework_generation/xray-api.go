@@ -76,6 +76,7 @@ func callResponse(err error) string {
 
 func runXrayFromJSON(datDir, configJSON string) string {
 	setAssetDir(datDir)
+	xrayLogHistory.RememberServers(configJSON)
 	return callResponse(xray.RunXray(configJSON))
 }
 

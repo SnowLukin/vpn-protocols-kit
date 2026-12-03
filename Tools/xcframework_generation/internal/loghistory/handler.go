@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xtls/libxray/logmask"
 	commonlog "github.com/xtls/xray-core/common/log"
 )
 
@@ -18,6 +19,7 @@ type recordSink interface {
 type Handler struct {
 	mu         sync.Mutex
 	config     Config
+	mask       *logmask.Mask
 	sink       recordSink
 	queue      [][]byte
 	pending    int64
@@ -36,8 +38,8 @@ func pendingLimit(policy Policy) int64 {
 	return policy.MaxPendingBytes
 }
 
-func newHandler(config Config, sink recordSink) *Handler {
-	h := &Handler{config: config, sink: sink, wake: make(chan struct{}, 1), done: make(chan struct{})}
+func newHandler(config Config, sink recordSink, mask *logmask.Mask) *Handler {
+	h := &Handler{config: config, mask: mask, sink: sink, wake: make(chan struct{}, 1), done: make(chan struct{})}
 	go h.run()
 	return h
 }
@@ -55,6 +57,7 @@ func (h *Handler) Handle(message commonlog.Message) {
 	default:
 		event.Message = message.String()
 	}
+	event.Message = h.mask.Apply(event.Message)
 	data, err := encode(h.config, event)
 	h.mu.Lock()
 	defer h.mu.Unlock()

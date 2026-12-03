@@ -38,6 +38,11 @@ type Config struct {
 	Directory    string `json:"directory"`
 	ConnectionID string `json:"connectionId"`
 	Policy       Policy `json:"policy"`
+	// MaskKey is the base64 device key of address labels in the history.
+	// Without it addresses become a bare `host` or `ip`.
+	MaskKey string `json:"maskKey,omitempty"`
+	// APIOrigins stay visible in the history together with subdomains.
+	APIOrigins []string `json:"apiOrigins,omitempty"`
 }
 
 type Event struct {
