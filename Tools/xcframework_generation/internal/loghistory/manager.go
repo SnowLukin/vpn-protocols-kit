@@ -1,9 +1,12 @@
 package loghistory
 
 import (
+	"encoding/base64"
 	"errors"
 	"path/filepath"
 	"sync"
+
+	"github.com/xtls/libxray/logmask"
 
 	applog "github.com/xtls/xray-core/app/log"
 	commonlog "github.com/xtls/xray-core/common/log"
@@ -16,6 +19,9 @@ type Manager struct {
 	markerPath string
 	handler    *Handler
 	failure    *State
+	// One mask outlives handlers and key changes: servers of the started
+	// config stay visible.
+	mask *logmask.Mask
 }
 
 func (m *Manager) Register() error {
@@ -42,15 +48,37 @@ func (m *Manager) Configure(config *Config) error {
 	if err := copy.Policy.Validate(); err != nil {
 		return err
 	}
-	if !filepath.IsAbs(copy.Directory) || len(copy.ConnectionID) > 128 {
+	key, err := base64.StdEncoding.DecodeString(copy.MaskKey)
+	if !filepath.IsAbs(copy.Directory) || len(copy.ConnectionID) > 128 || err != nil {
 		return errors.New("invalid_log_history_config")
 	}
+	m.currentMask().SetKey(key)
+	m.mask.SetAPIOrigins(copy.APIOrigins)
 	m.config = &copy
 	m.markerPath = filepath.Join(copy.Directory, "xray-core.log")
 
 	m.handler = nil
 	m.failure = nil
 	return nil
+}
+
+// RememberServers keeps our servers from the Xray config visible in the
+// history: connections in Xray lines go to them.
+func (m *Manager) RememberServers(xrayJSON string) {
+	m.mu.Lock()
+	mask := m.currentMask()
+	m.mu.Unlock()
+	mask.RememberServers(xrayJSON)
+}
+
+// currentMask returns the mask, creating a keyless one before the first
+// configuration: the history never gets raw text. Callers hold m.mu.
+func (m *Manager) currentMask() *logmask.Mask {
+	if m.mask == nil {
+		m.mask = logmask.New(nil)
+	}
+
+	return m.mask
 }
 
 func (m *Manager) State() *State {
@@ -89,7 +117,7 @@ func (m *Manager) create(_ applog.LogType, options applog.HandlerCreatorOptions)
 		m.failure = &State{Version: 1, Status: "failed", ConnectionID: connectionID(m.config.ConnectionID), ErrorCode: SafeErrorCode(err)}
 		return discardedHandler{}, nil
 	}
-	m.handler = newHandler(*m.config, writer)
+	m.handler = newHandler(*m.config, writer, m.currentMask())
 	return m.handler, nil
 }
 

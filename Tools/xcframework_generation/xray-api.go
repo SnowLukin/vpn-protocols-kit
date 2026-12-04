@@ -28,7 +28,8 @@ func LibXrayConfigureLogHistory(configJSON *C.char) C.int {
 		}
 		return 0
 	}
-	if len(raw) > 8192 {
+	// The request carries every API mirror domain.
+	if len(raw) > 64*1024 {
 		return -1
 	}
 	var config loghistory.Config
@@ -76,6 +77,7 @@ func callResponse(err error) string {
 
 func runXrayFromJSON(datDir, configJSON string) string {
 	setAssetDir(datDir)
+	xrayLogHistory.RememberServers(configJSON)
 	return callResponse(xray.RunXray(configJSON))
 }
 

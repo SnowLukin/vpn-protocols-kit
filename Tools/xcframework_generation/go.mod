@@ -13,6 +13,7 @@ require (
 	github.com/amnezia-vpn/amneziawg-go/v3 v3.1.20261116 // indirect
 	github.com/andybalholm/brotli v1.2.7 // indirect
 	github.com/apernet/quic-go v0.63.1-0.20261004180939-a10df75c260c // indirect
+	github.com/dlclark/regexp2 v1.12.0 // indirect
 	github.com/ghodss/yaml v1.0.1-0.20220118164431-d8423dcdf344 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gorilla/websocket v1.5.3 // indirect
@@ -58,6 +59,6 @@ require (
 	lukechampine.com/blake3 v1.4.1 // indirect
 )
 
-replace github.com/xtls/libxray => github.com/SnowLukin/libXray v1.260909.1-0.20261129215708-9e2f5c4c8feb
+replace github.com/xtls/libxray => github.com/SnowLukin/libXray v1.260909.1-0.20261204120743-b21ac1d5c4cc
 
 replace github.com/xtls/xray-core => github.com/SnowLukin/amnezia-xray-core v1.260724.1-0.20261129214552-272cbbaa747f
