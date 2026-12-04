@@ -59,6 +59,6 @@ require (
 	lukechampine.com/blake3 v1.4.1 // indirect
 )
 
-replace github.com/xtls/libxray => github.com/SnowLukin/libXray v1.260909.1-0.20261203200559-a1c10b298cbd
+replace github.com/xtls/libxray => github.com/SnowLukin/libXray v1.260909.1-0.20261204120743-b21ac1d5c4cc
 
 replace github.com/xtls/xray-core => github.com/SnowLukin/amnezia-xray-core v1.260724.1-0.20261129214552-272cbbaa747f
