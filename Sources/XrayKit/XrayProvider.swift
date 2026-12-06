@@ -10,7 +10,12 @@ public protocol XrayProviding: Actor {
     func start(config: Data, datDir: String) throws
     func start(config: String, datDir: String) throws
     func stop() throws
-    func configureLogHistory(directory: String?, connectionId: String?, maxSegmentBytes: Int, maxSourceBytes: Int, maxSegments: Int, maxPendingBytes: Int) throws
+    /// Without `maskKey` (base64) address labels in the history are bare `host`/`ip`.
+    /// Hosts of `apiOrigins` and their subdomains stay visible.
+    func configureLogHistory(
+        directory: String?, connectionId: String?, maxSegmentBytes: Int, maxSourceBytes: Int,
+        maxSegments: Int, maxPendingBytes: Int, maskKey: String?, apiOrigins: [String]
+    ) throws
     nonisolated func logHistoryState() -> String?
 }
 
@@ -69,7 +74,8 @@ public actor XrayProvider: XrayProviding {
 
     public func configureLogHistory(
         directory: String?, connectionId: String?, maxSegmentBytes: Int,
-        maxSourceBytes: Int, maxSegments: Int, maxPendingBytes: Int
+        maxSourceBytes: Int, maxSegments: Int, maxPendingBytes: Int,
+        maskKey: String?, apiOrigins: [String]
     ) throws {
         guard maxSegmentBytes >= 512, maxSourceBytes >= maxSegmentBytes,
               maxSegments >= 1, maxSegments <= maxSourceBytes / maxSegmentBytes,
@@ -78,11 +84,13 @@ public actor XrayProvider: XrayProviding {
         }
         let payload: String
         if let directory, !directory.isEmpty {
-            let object: [String: Any] = [
+            var object: [String: Any] = [
                 "directory": directory, "connectionId": connectionId ?? "",
                 "policy": ["maxSegmentBytes": maxSegmentBytes, "maxSourceBytes": maxSourceBytes,
-                           "maxSegments": maxSegments, "maxPendingBytes": maxPendingBytes]
+                           "maxSegments": maxSegments, "maxPendingBytes": maxPendingBytes],
+                "apiOrigins": apiOrigins
             ]
+            if let maskKey { object["maskKey"] = maskKey }
             payload = String(decoding: try JSONSerialization.data(withJSONObject: object), as: UTF8.self)
         } else {
             payload = ""
