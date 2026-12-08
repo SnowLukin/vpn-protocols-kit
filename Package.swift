@@ -40,8 +40,8 @@ let package = Package(
         // Remote usage
        .binaryTarget(
           name: "VpnFoundation",
-          url: "https://github.com/SnowLukin/vpn-protocols-kit/releases/download/2.7.1-beta.1/VpnFoundation.xcframework.zip",
-          checksum: "ea1b7aab9cdf4111a1cbcc7a5d755dcbae5c6c784e9e04209b4b789f97587a66"
+          url: "https://github.com/SnowLukin/vpn-protocols-kit/releases/download/2.7.2-beta.1/VpnFoundation.xcframework.zip",
+          checksum: "1080e34362cb82352458a29a0c7445fc99e4323e90b1f37263c52ef67a442458"
        )
 
         // Local usage
